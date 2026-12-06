@@ -1,0 +1,151 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.LoginViewModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập · Dược Tâm An</title>
+    @Styles.Render("~/Content/css")
+    <style>
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+
+            .login-card h1 {
+                font-size: 20px;
+                margin: 12px 0 4px;
+            }
+
+            .login-card p {
+                color: var(--muted);
+                margin: 0 0 18px;
+            }
+
+            .login-card label {
+                display: block;
+                font-weight: 600;
+                margin: 12px 0 4px;
+            }
+
+            .login-card .btn-login {
+                width: 100%;
+                margin-top: 18px;
+                background: var(--green);
+                color: #fff;
+                border: 0;
+                border-radius: 8px;
+                padding: 10px;
+                font-weight: 700;
+            }
+
+        .login-error {
+            color: #b42318;
+            background: #fef3f2;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .field-validation-error {
+            color: #b42318;
+            font-size: 12px;
+        }
+
+        .demo-box {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px dashed #d0d5dd;
+            font-size: 13px;
+        }
+
+            .demo-box .demo-title {
+                color: var(--muted);
+                margin: 0 0 8px;
+            }
+
+            .demo-box .btn-demo {
+                width: 100%;
+                background: #fff;
+                color: #344054;
+                border: 1px solid #d0d5dd;
+                border-radius: 8px;
+                padding: 8px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+        .demo-ok {
+            color: #027a48;
+            background: #ecfdf3;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+
+        .demo-err {
+            color: #b42318;
+            background: #fef3f2;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="brand-mark">✚</div>
+        <h1>Dược Tâm An</h1>
+        <p>Đăng nhập để sử dụng hệ thống quản lý nhà thuốc</p>
+        @using (Html.BeginForm("Login", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.ReturnUrl)
+            <label for="TenDangNhap">Tên đăng nhập</label>
+            @Html.TextBoxFor(m => m.TenDangNhap, new { @class = "form-control", autofocus = "autofocus", autocomplete = "username" })
+            @Html.ValidationMessageFor(m => m.TenDangNhap)
+            <label for="MatKhau">Mật khẩu</label>
+            @Html.PasswordFor(m => m.MatKhau, new { @class = "form-control", autocomplete = "current-password" })
+            @Html.ValidationMessageFor(m => m.MatKhau)
+            if (!ViewData.ModelState.IsValid && ViewData.ModelState[""] != null)
+            {
+                <div class="login-error">@Html.ValidationSummary(true)</div>
+            }
+            <button type="submit" class="btn-login">Đăng nhập</button>
+        }
+
+        @if (Context.IsDebuggingEnabled)
+        {
+            <div class="demo-box">
+                <p class="demo-title">Chế độ phát triển: chạy lần đầu trên máy mới thì bấm nút này để có tài khoản thử.</p>
+                @if (TempData["DemoMsg"] != null)
+                {
+                    <div class="demo-ok">@TempData["DemoMsg"]</div>
+                }
+                @if (TempData["DemoErr"] != null)
+                {
+                    <div class="demo-err">@TempData["DemoErr"]</div>
+                }
+                @using (Html.BeginForm("SeedDemo", "Account", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-demo">Đặt mật khẩu demo (Demo@123)</button>
+                }
+            </div>
+        }
+    </div>
+</body>
+</html>

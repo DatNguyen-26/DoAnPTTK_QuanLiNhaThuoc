@@ -1,0 +1,51 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = "Nhà cung cấp"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Nhà cung cấp</h1>
+        <p class="kho-sub">Danh sách nhà cung cấp dùng khi lập phiếu nhập.</p>
+    </div>
+    <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Thêm nhà cung cấp</a>
+</div>
+
+@Html.Partial("_Alerts")
+
+<form method="get" action="@Url.Action("Index")" class="kho-card" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="@ViewBag.Q" class="kho-input" style="max-width:320px" placeholder="Tìm theo mã, tên hoặc số điện thoại..." />
+    <button type="submit" class="kho-btn kho-btn-primary">Tìm</button>
+</form>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr><th>Mã</th><th>Tên nhà cung cấp</th><th>Số điện thoại</th><th>Email</th><th>Địa chỉ</th><th class="num">Số phiếu nhập</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="kho-empty">Chưa có nhà cung cấp nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var ma = Convert.ToString(r["MaNCC"]);
+                    <tr>
+                        <td><strong>@ma</strong></td>
+                        <td>@r["TenNCC"]</td>
+                        <td>@r["SoDienThoai"]</td>
+                        <td>@r["Email"]</td>
+                        <td>@r["DiaChi"]</td>
+                        <td class="num">@r["SoPhieu"]</td>
+                        <td style="white-space:nowrap">
+                            <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Edit", new { id = ma })">Sửa</a>
+                            @Html.Partial("_PostButton", new PostButtonModel("NhaCungCap", "Delete", ma, "Xóa", "kho-btn-danger", "Xóa nhà cung cấp " + ma + "?"))
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

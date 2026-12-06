@@ -1,0 +1,89 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.KiemKeDetailsViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{
+    ViewBag.Title = "Điều chỉnh tồn · " + Model.MaPhieuKiemKe;
+    var duocDieuChinh = Model.TrangThai == "DaDuyet" && !Model.DaDieuChinh && !Model.LechTon;
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>
+            Điều chỉnh tồn theo phiếu @Model.MaPhieuKiemKe
+            <span class="kho-badge @KiemKeUi.Css(Model.TrangThai)">@KiemKeUi.Nhan(Model.TrangThai)</span>
+            @if (Model.DaDieuChinh)
+            {<span class="kho-badge kho-badge-off">Đã điều chỉnh tồn</span>}
+        </h1>
+        <p class="kho-sub">Người lập: @Model.NguoiLap · Người duyệt: @(string.IsNullOrEmpty(Model.NguoiDuyet) ? "—" : Model.NguoiDuyet)</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Điều chỉnh tồn</a>
+</div>
+
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (Model.TrangThai != "DaDuyet")
+{
+    <div class="kho-alert kho-err">Phiếu chưa được duyệt nên không điều chỉnh tồn được.</div>
+}
+else if (Model.DaDieuChinh)
+{
+    <div class="kho-alert kho-err">Phiếu này đã được điều chỉnh tồn trước đó, không điều chỉnh lần hai.</div>
+}
+else if (Model.LechTon)
+{
+    <div class="kho-alert kho-err">
+        Tồn kho hiện tại của một số lô khác với tồn hệ thống ghi trên phiếu (xem cột Tồn hiện tại).
+        Không điều chỉnh được phiếu này, hãy lập phiếu kiểm kê mới.
+    </div>
+}
+
+<div class="kho-card">
+    <h2>Dự kiến thay đổi</h2>
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Thuốc</th>
+                    <th>Số lô</th>
+                    <th class="num">Tồn hệ thống (phiếu)</th>
+                    <th class="num">Tồn hiện tại</th>
+                    <th class="num">Thực tế</th>
+                    <th class="num">Chênh lệch</th>
+                    <th>Nguyên nhân</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (System.Data.DataRow r in Model.Dong.Rows)
+                {
+                    var cl = Convert.ToInt32(r["ChenhLech"]);
+                    var mau = cl > 0 ? "#027a48" : (cl < 0 ? "#b42318" : "inherit");
+                    var heThong = Convert.ToInt32(r["SoLuongHeThong"]);
+                    var tonNay = Convert.ToInt32(r["TonHienTai"]);
+                    <tr>
+                        <td>@r["TenThuoc"]</td>
+                        <td>@r["SoLo"]</td>
+                        <td class="num">@heThong</td>
+                        <td class="num" style="@(heThong != tonNay ? "color:#b42318;font-weight:700" : "")">@tonNay</td>
+                        <td class="num">@r["SoLuongThucTe"]</td>
+                        <td class="num" style="color:@mau;font-weight:700">@(cl > 0 ? "+" + cl : cl.ToString())</td>
+                        <td>@r["NguyenNhanChenhLech"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="kho-hint">Chỉ những lô có thực tế khác tồn hiện tại mới được ghi vào lịch sử điều chỉnh.</p>
+</div>
+
+@if (duocDieuChinh)
+{
+    <div class="kho-card">
+        <h2>Thực hiện điều chỉnh</h2>
+        <p class="kho-sub" style="margin-bottom:12px">Tồn kho các lô sẽ được cập nhật bằng số lượng thực tế. Thao tác này chỉ làm được một lần cho mỗi phiếu.</p>
+        @using (Html.BeginForm("Apply", "DieuChinh", new { id = Model.MaPhieuKiemKe }, FormMethod.Post, new { style = "margin:0" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="kho-btn kho-btn-primary" onclick="return confirm('Điều chỉnh tồn kho theo phiếu này? Không thể làm lại.');">Thực hiện điều chỉnh tồn</button>
+        }
+    </div>
+}

@@ -1,3 +1,7 @@
+@using DoAnPTTK_QuanLiNhaThuoc.Security
+@functions {
+    AppUser me { get { return CurrentUser.Get(Context); } }
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -24,15 +28,16 @@
                 @Nav("▧", "Hóa đơn", "HoaDon", "Index")
                 @Nav("◉", "Thanh toán", "ThanhToan", "Index")
                 <div class="nav-caption">QUẢN LÝ KHO</div>
-                @ModuleNav("Thuốc", "thuoc")
-                @ModuleNav("Lô thuốc", "lot")
-                @ModuleNav("Nhà cung cấp", "nhacungcap")
-                @ModuleNav("Nhập thuốc", "nhapthuoc")
-                @ModuleNav("Kiểm kê kho", "kiemke")
-                @ModuleNav("Điều chỉnh tồn", "dieuchinh")
+                @ControllerNav("Thuốc", "Thuoc")
+                @ControllerNav("Lô thuốc", "LoThuoc")
+                @ControllerNav("Nhà cung cấp", "NhaCungCap")
+                @ControllerNav("Nhập thuốc", "NhapThuoc")
+                @ControllerNav("Kiểm kê kho", "KiemKe")
+                @ControllerNav("Điều chỉnh tồn", "DieuChinh")
                 <div class="nav-caption">THỐNG KÊ & HỆ THỐNG</div>
                 @Nav("▥", "Báo cáo doanh thu", "BaoCao", "ThongKe")
-                @ModuleNav("Tài khoản", "taikhoan")
+                @ControllerNav("Nhân viên", "NhanVien")
+                @ControllerNav("Tài khoản", "TaiKhoan")
             </nav>
             <div class="sidebar-foot"><div class="secure-mark">✓</div><span><strong>Dữ liệu an toàn</strong><small>Kết nối cơ sở dữ liệu nội bộ</small></span></div>
         </aside>
@@ -43,7 +48,18 @@
                 <div class="topbar-right">
                     <form class="global-search" method="get" action="@Url.Action("Index", "KhachHang")"><span>⌕</span><input name="q" type="search" placeholder="Tìm khách hàng..." aria-label="Tìm khách hàng" /></form>
                     <button class="icon-button notification-button" type="button" aria-label="Thông báo">♧<i></i></button>
-                    <div class="account-chip"><span class="avatar">Đ</span><span class="account-text"><strong>Nhân viên</strong><small>Quầy bán lẻ</small></span><span class="chevron">⌄</span></div>
+                    <div class="account-chip">
+                        <span class="avatar">@(me != null && me.HoTen.Length > 0 ? me.HoTen.Substring(0, 1) : "?")</span>
+                        <span class="account-text"><strong>@(me != null ? me.HoTen : "Khách")</strong><small>@(me != null ? me.VaiTro : "")</small></span>
+                        @if (me != null)
+                        {
+                            using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { style = "margin:0 0 0 8px" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button class="icon-button" type="submit" title="Đăng xuất" aria-label="Đăng xuất">⏻</button>
+                            }
+                        }
+                    </div>
                 </div>
             </header>
             <div class="page-wrap">
@@ -58,11 +74,29 @@
 </html>
 @helper Nav(string icon, string label, string controller, string action)
 {
-    var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals(controller, System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["action"] as string ?? "").Equals(action, System.StringComparison.OrdinalIgnoreCase);
-    <a class="side-link @(active ? "active" : "")" href="@Url.Action(action, controller)"><span class="side-icon">@icon</span><span>@label</span>@if (active) { <span class="active-mark"></span> }</a>
+    if (me != null && AccessPolicy.CanAccess(me.Role, controller, action))
+    {
+        var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals(controller, System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["action"] as string ?? "").Equals(action, System.StringComparison.OrdinalIgnoreCase);
+        <a class="side-link @(active ? "active" : "")" href="@Url.Action(action, controller)">
+            <span class="side-icon">@icon</span><span>@label</span>@if (active)
+            {<span class="active-mark"></span>}
+        </a>
+    }
 }
 @helper ModuleNav(string label, string id)
 {
-    var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals("Module", System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["id"] as string ?? "").Equals(id, System.StringComparison.OrdinalIgnoreCase);
-    <a class="side-link side-link-sub @(active ? "active" : "")" href="@Url.Action("Index", "Module", new { id = id })"><span class="side-subdot"></span><span>@label</span></a>
+    if (me != null && AccessPolicy.CanAccess(me.Role, "Module", "Index", id))
+    {
+        var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals("Module", System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["id"] as string ?? "").Equals(id, System.StringComparison.OrdinalIgnoreCase);
+        <a class="side-link side-link-sub @(active ? "active" : "")" href="@Url.Action("Index", "Module", new { id = id })"><span class="side-subdot"></span><span>@label</span></a>
+    }
+}
+
+@helper ControllerNav(string label, string controller)
+{
+    if (me != null && AccessPolicy.CanAccess(me.Role, controller, "Index"))
+    {
+        var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals(controller, System.StringComparison.OrdinalIgnoreCase);
+        <a class="side-link side-link-sub @(active ? "active" : "")" href="@Url.Action("Index", controller)"><span class="side-subdot"></span><span>@label</span></a>
+    }
 }

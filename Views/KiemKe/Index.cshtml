@@ -1,0 +1,71 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{
+    ViewBag.Title = "Kiểm kê kho";
+    var tt = ViewBag.TrangThai as string ?? "";
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Kiểm kê kho</h1>
+        <p class="kho-sub">Lập phiếu theo lô, nhập số lượng thực tế, gửi quản lý duyệt rồi điều chỉnh tồn.</p>
+    </div>
+    <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Lập phiếu kiểm kê</a>
+</div>
+
+@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (ViewBag.Loi != null)
+{<div class="kho-alert kho-err">@ViewBag.Loi</div>}
+
+<div class="kho-tabs">
+    <a class="@(tt == "" ? "on" : "")" href="@Url.Action("Index")">Tất cả</a>
+    <a class="@(tt == "Nhap" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "Nhap" })">Nháp</a>
+    <a class="@(tt == "ChoDuyet" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "ChoDuyet" })">Chờ duyệt</a>
+    <a class="@(tt == "YeuCauKiemTraLai" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "YeuCauKiemTraLai" })">Cần kiểm tra lại</a>
+    <a class="@(tt == "DaDuyet" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "DaDuyet" })">Đã duyệt</a>
+</div>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Ngày lập</th>
+                    <th>Người lập</th>
+                    <th class="num">Số lô</th>
+                    <th class="num">Lô chênh lệch</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="kho-empty">Chưa có phiếu kiểm kê nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var st = Convert.ToString(r["TrangThai"]);
+                    <tr>
+                        <td><strong>@r["MaPhieuKiemKe"]</strong></td>
+                        <td>@(((DateTime)r["NgayKiemKe"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                        <td>@r["HoTen"]</td>
+                        <td class="num">@r["SoLo"]</td>
+                        <td class="num">@r["SoLoLech"]</td>
+                        <td>
+                            <span class="kho-badge @KiemKeUi.Css(st)">@KiemKeUi.Nhan(st)</span>
+                            @if (Convert.ToBoolean(r["DaDieuChinh"]))
+                            {<span class="kho-badge kho-badge-off">Đã điều chỉnh tồn</span>}
+                        </td>
+                        <td><a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Details", new { id = Convert.ToString(r["MaPhieuKiemKe"]) })">Xem</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

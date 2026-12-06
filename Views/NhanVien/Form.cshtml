@@ -1,0 +1,55 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.NhanVienFormViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = Model.IsEdit ? "Sửa nhân viên" : "Thêm nhân viên"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>@ViewBag.Title</h1>
+        <p class="kho-sub">Tài khoản đăng nhập được cấp riêng ở mục Tài khoản.</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách</a>
+</div>
+
+<div class="kho-card">
+    @using (Html.BeginForm(Model.IsEdit ? "Edit" : "Create", "NhanVien", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+        @Html.HiddenFor(m => m.MaNV)
+        <div class="kho-grid">
+            @if (Model.IsEdit)
+            {
+                <div><label>Mã nhân viên</label><input class="kho-input" value="@Model.MaNV" disabled /></div>
+            }
+            <div>
+                <label for="HoTen">Họ tên *</label>
+                @Html.TextBoxFor(m => m.HoTen, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.HoTen)
+            </div>
+            <div>
+                <label for="SoDienThoai">Số điện thoại</label>
+                @Html.TextBoxFor(m => m.SoDienThoai, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.SoDienThoai)
+            </div>
+            <div>
+                <label for="VaiTro">Vai trò *</label>
+                @Html.DropDownListFor(m => m.VaiTro, DanhMucUi.Items("QuanLy", "NhanVienKho", "NhanVienBanHang", "DuocSi"), "-- Chọn vai trò --", new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.VaiTro)
+            </div>
+            @if (Model.IsEdit)
+            {
+                <div>
+                    <label for="TrangThai">Trạng thái</label>
+                    @Html.DropDownListFor(m => m.TrangThai, DanhMucUi.Items("DangLam", "NgungLam"), new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.TrangThai)
+                </div>
+            }
+        </div>
+        <p class="kho-hint">Đổi vai trò có hiệu lực ở lần đăng nhập kế tiếp của nhân viên đó.</p>
+        <div class="kho-actions">
+            <button type="submit" class="kho-btn kho-btn-primary">@(Model.IsEdit ? "Lưu thay đổi" : "Thêm nhân viên")</button>
+            <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    }
+</div>

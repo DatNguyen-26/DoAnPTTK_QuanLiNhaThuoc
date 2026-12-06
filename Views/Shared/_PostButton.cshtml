@@ -1,0 +1,7 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.PostButtonModel
+@using (Html.BeginForm(Model.Action, Model.Controller, FormMethod.Post, new { style = "display:inline", onsubmit = string.IsNullOrEmpty(Model.Confirm) ? null : "return confirm('" + HttpUtility.JavaScriptStringEncode(Model.Confirm) + "');" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+    <button type="submit" class="kho-btn kho-btn-sm @Model.Css">@Model.Label</button>
+}

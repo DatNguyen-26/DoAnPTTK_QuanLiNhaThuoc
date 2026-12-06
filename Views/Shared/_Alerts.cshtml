@@ -1,0 +1,6 @@
+﻿@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (ViewBag.Loi != null)
+{<div class="kho-alert kho-err">@ViewBag.Loi</div>}

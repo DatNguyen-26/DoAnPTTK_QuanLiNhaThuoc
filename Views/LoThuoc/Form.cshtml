@@ -1,0 +1,65 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.LoThuocFormViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = Model.IsEdit ? "Sửa lô thuốc" : "Thêm lô thuốc"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>@ViewBag.Title</h1>
+        <p class="kho-sub">Lô mới có tồn 0. Số lượng được cộng khi xác nhận phiếu nhập.</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách lô</a>
+</div>
+
+<div class="kho-card">
+    @using (Html.BeginForm(Model.IsEdit ? "Edit" : "Create", "LoThuoc", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+        @Html.HiddenFor(m => m.MaLo)
+        <div class="kho-grid">
+            @if (Model.IsEdit)
+            {
+                @Html.HiddenFor(m => m.MaThuoc)
+                <div><label>Mã lô</label><input class="kho-input" value="@Model.MaLo" disabled /></div>
+                <div><label>Thuốc</label><input class="kho-input" value="@Model.TenThuoc" disabled /></div>
+                <div><label>Tồn kho hiện tại</label><input class="kho-input" value="@Model.SoLuongTon" disabled /></div>
+            }
+            else
+            {
+                <div>
+                    <label for="MaThuoc">Thuốc *</label>
+                    @Html.DropDownListFor(m => m.MaThuoc, Model.DanhSachThuoc, "-- Chọn thuốc --", new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.MaThuoc)
+                </div>
+            }
+            <div>
+                <label for="SoLo">Số lô *</label>
+                @Html.TextBoxFor(m => m.SoLo, new { @class = "kho-input", placeholder = "VD: PARA-2403" })
+                @Html.ValidationMessageFor(m => m.SoLo)
+            </div>
+            <div>
+                <label for="HanSuDung">Hạn sử dụng *</label>
+                @Html.TextBoxFor(m => m.HanSuDung, new { @class = "kho-input", type = "date" })
+                @Html.ValidationMessageFor(m => m.HanSuDung)
+            </div>
+            <div>
+                <label for="ViTriLuuTru">Vị trí lưu trữ</label>
+                @Html.TextBoxFor(m => m.ViTriLuuTru, new { @class = "kho-input", placeholder = "VD: Tủ A - Kệ 1" })
+                @Html.ValidationMessageFor(m => m.ViTriLuuTru)
+            </div>
+            @if (Model.IsEdit)
+            {
+                <div>
+                    <label for="TrangThai">Trạng thái</label>
+                    @Html.DropDownListFor(m => m.TrangThai, DanhMucUi.Items("DangBan", "TamNgung", "HetHan", "HuHong", "ChoXuLy"), new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.TrangThai)
+                </div>
+            }
+        </div>
+        <div class="kho-actions">
+            <button type="submit" class="kho-btn kho-btn-primary">@(Model.IsEdit ? "Lưu thay đổi" : "Tạo lô")</button>
+            <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    }
+</div>

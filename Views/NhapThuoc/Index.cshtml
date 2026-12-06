@@ -1,0 +1,70 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{
+    ViewBag.Title = "Nhập thuốc";
+    var tt = ViewBag.TrangThai as string ?? "";
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Nhập thuốc</h1>
+        <p class="kho-sub">Lập phiếu nhập, thêm thuốc theo lô và xác nhận để cộng tồn kho.</p>
+    </div>
+    <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Lập phiếu nhập</a>
+</div>
+
+@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (ViewBag.Loi != null)
+{<div class="kho-alert kho-err">@ViewBag.Loi</div>}
+
+<div class="kho-tabs">
+    <a class="@(tt == "" ? "on" : "")" href="@Url.Action("Index")">Tất cả</a>
+    <a class="@(tt == "ChoXacNhan" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "ChoXacNhan" })">Chờ xác nhận</a>
+    <a class="@(tt == "DaXacNhan" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "DaXacNhan" })">Đã xác nhận</a>
+    <a class="@(tt == "Huy" ? "on" : "")" href="@Url.Action("Index", new { trangThai = "Huy" })">Đã hủy</a>
+</div>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Ngày nhập</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Số chứng từ</th>
+                    <th>Người lập</th>
+                    <th class="num">Số dòng</th>
+                    <th class="num">Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="9" class="kho-empty">Chưa có phiếu nhập nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var st = Convert.ToString(r["TrangThai"]);
+                    <tr>
+                        <td><strong>@r["MaPhieuNhap"]</strong></td>
+                        <td>@(((DateTime)r["NgayNhap"]).ToString("dd/MM/yyyy"))</td>
+                        <td>@r["TenNCC"]</td>
+                        <td>@r["SoChungTu"]</td>
+                        <td>@r["HoTen"]</td>
+                        <td class="num">@r["SoDong"]</td>
+                        <td class="num">@(Convert.ToDecimal(r["TongTien"]).ToString("N0")) đ</td>
+                        <td><span class="kho-badge @PhieuNhapUi.Css(st)">@PhieuNhapUi.Nhan(st)</span></td>
+                        <td><a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Details", new { id = Convert.ToString(r["MaPhieuNhap"]) })">Xem</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

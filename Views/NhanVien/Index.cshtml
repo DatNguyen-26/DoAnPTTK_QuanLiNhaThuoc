@@ -1,0 +1,78 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@using DoAnPTTK_QuanLiNhaThuoc.Security
+@{
+    ViewBag.Title = "Nhân viên";
+    var vt = ViewBag.VaiTro as string ?? "";
+    var tt = ViewBag.TrangThai as string ?? "";
+    var me = CurrentUser.Get(Context);
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Nhân viên</h1>
+        <p class="kho-sub">Vai trò của nhân viên quyết định quyền khi đăng nhập.</p>
+    </div>
+    <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Thêm nhân viên</a>
+</div>
+
+@Html.Partial("_Alerts")
+
+<form method="get" action="@Url.Action("Index")" class="kho-card" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="@ViewBag.Q" class="kho-input" style="max-width:260px" placeholder="Tìm mã, họ tên, số điện thoại..." />
+    <select name="vaiTro" class="kho-input" style="max-width:200px">
+        <option value="">Tất cả vai trò</option>
+        @foreach (var s in new[] { "QuanLy", "NhanVienKho", "NhanVienBanHang", "DuocSi" })
+        {
+            <option value="@s" selected="@(vt == s)">@DanhMucUi.Nhan(s)</option>
+        }
+    </select>
+    <select name="trangThai" class="kho-input" style="max-width:170px">
+        <option value="">Tất cả trạng thái</option>
+        <option value="DangLam" selected="@(tt == "DangLam")">Đang làm</option>
+        <option value="NgungLam" selected="@(tt == "NgungLam")">Ngừng làm</option>
+    </select>
+    <button type="submit" class="kho-btn kho-btn-primary">Lọc</button>
+</form>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr><th>Mã</th><th>Họ tên</th><th>Số điện thoại</th><th>Vai trò</th><th>Tài khoản</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="kho-empty">Không có nhân viên nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var ma = Convert.ToString(r["MaNV"]);
+                    var st = Convert.ToString(r["TrangThai"]);
+                    var isMe = me != null && me.MaNV == ma;
+                    <tr>
+                        <td><strong>@ma</strong></td>
+                        <td>
+                            @r["HoTen"] @if (isMe)
+                        {<span class="kho-badge kho-badge-off">Bạn</span>}
+                        </td>
+                        <td>@r["SoDienThoai"]</td>
+                        <td>@DanhMucUi.Nhan(Convert.ToString(r["VaiTro"]))</td>
+                        <td>@(r["TenDangNhap"] == DBNull.Value ? "—" : Convert.ToString(r["TenDangNhap"]))</td>
+                        <td><span class="kho-badge @DanhMucUi.Css(st)">@DanhMucUi.Nhan(st)</span></td>
+                        <td style="white-space:nowrap">
+                            <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Edit", new { id = ma })">Sửa</a>
+                            @if (!isMe)
+                            {
+                                @Html.Partial("_PostButton", new PostButtonModel("NhanVien", "DoiTrangThai", ma, st == "DangLam" ? "Cho nghỉ" : "Đi làm lại", "kho-btn-ghost", null))
+                                @Html.Partial("_PostButton", new PostButtonModel("NhanVien", "Delete", ma, "Xóa", "kho-btn-danger", "Xóa nhân viên " + ma + "?"))
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

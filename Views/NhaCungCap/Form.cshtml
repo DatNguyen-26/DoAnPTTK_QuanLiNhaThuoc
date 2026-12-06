@@ -1,0 +1,50 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.NhaCungCapFormViewModel
+@{ ViewBag.Title = Model.IsEdit ? "Sửa nhà cung cấp" : "Thêm nhà cung cấp"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>@ViewBag.Title</h1>
+        <p class="kho-sub">Số điện thoại là duy nhất giữa các nhà cung cấp.</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách</a>
+</div>
+
+<div class="kho-card">
+    @using (Html.BeginForm(Model.IsEdit ? "Edit" : "Create", "NhaCungCap", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+        @Html.HiddenFor(m => m.MaNCC)
+        <div class="kho-grid">
+            @if (Model.IsEdit)
+            {
+                <div><label>Mã NCC</label><input class="kho-input" value="@Model.MaNCC" disabled /></div>
+            }
+            <div>
+                <label for="TenNCC">Tên nhà cung cấp *</label>
+                @Html.TextBoxFor(m => m.TenNCC, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.TenNCC)
+            </div>
+            <div>
+                <label for="SoDienThoai">Số điện thoại *</label>
+                @Html.TextBoxFor(m => m.SoDienThoai, new { @class = "kho-input", placeholder = "VD: 02923891000" })
+                @Html.ValidationMessageFor(m => m.SoDienThoai)
+            </div>
+            <div>
+                <label for="Email">Email</label>
+                @Html.TextBoxFor(m => m.Email, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.Email)
+            </div>
+            <div style="grid-column:1/-1">
+                <label for="DiaChi">Địa chỉ</label>
+                @Html.TextBoxFor(m => m.DiaChi, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.DiaChi)
+            </div>
+        </div>
+        <div class="kho-actions">
+            <button type="submit" class="kho-btn kho-btn-primary">@(Model.IsEdit ? "Lưu thay đổi" : "Thêm nhà cung cấp")</button>
+            <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    }
+</div>

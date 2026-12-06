@@ -1,0 +1,87 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@using DoAnPTTK_QuanLiNhaThuoc.Security
+@{
+    ViewBag.Title = "Danh mục thuốc";
+    var tt = ViewBag.TrangThai as string ?? "";
+    var user = CurrentUser.Get(Context);
+    var canEdit = user != null && user.Role == AppRole.QuanLy;
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Danh mục thuốc</h1>
+        <p class="kho-sub">Tra cứu thuốc, giá bán và tồn kho đang bán.</p>
+    </div>
+    @if (canEdit)
+    {
+        <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Thêm thuốc</a>
+    }
+</div>
+
+@Html.Partial("_Alerts")
+
+<form method="get" action="@Url.Action("Index")" class="kho-card" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="@ViewBag.Q" class="kho-input" style="max-width:300px" placeholder="Tìm theo mã hoặc tên thuốc..." />
+    <select name="trangThai" class="kho-input" style="max-width:200px">
+        <option value="">Tất cả trạng thái</option>
+        <option value="DangKinhDoanh" selected="@(tt == "DangKinhDoanh")">Đang kinh doanh</option>
+        <option value="NgungKinhDoanh" selected="@(tt == "NgungKinhDoanh")">Ngừng kinh doanh</option>
+    </select>
+    <button type="submit" class="kho-btn kho-btn-primary">Lọc</button>
+</form>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Tên thuốc</th>
+                    <th>Hàm lượng</th>
+                    <th>Dạng bào chế</th>
+                    <th>ĐVT</th>
+                    <th class="num">Đơn giá bán</th>
+                    <th>Kê đơn</th>
+                    <th class="num">Tồn (đang bán)</th>
+                    <th>Trạng thái</th>
+                    @if (canEdit)
+                    {
+                        <th></th>
+}
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="10" class="kho-empty">Không có thuốc nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var ma = Convert.ToString(r["MaThuoc"]);
+                    var st = Convert.ToString(r["TrangThai"]);
+                    <tr>
+                        <td><strong>@ma</strong></td>
+                        <td>@r["TenThuoc"]</td>
+                        <td>@r["HamLuong"]</td>
+                        <td>@r["DangBaoChe"]</td>
+                        <td>@r["DonViTinh"]</td>
+                        <td class="num">@(Convert.ToDecimal(r["DonGiaBan"]).ToString("N0")) đ</td>
+                        <td>@(Convert.ToBoolean(r["LaThuocKeDon"]) ? "Có" : "—")</td>
+                        <td class="num">@r["TonKho"]</td>
+                        <td><span class="kho-badge @DanhMucUi.Css(st)">@DanhMucUi.Nhan(st)</span></td>
+                        @if (canEdit)
+                        {
+                            <td style="white-space:nowrap">
+                                <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Edit", new { id = ma })">Sửa</a>
+                                @Html.Partial("_PostButton", new PostButtonModel("Thuoc", "DoiTrangThai", ma, st == "DangKinhDoanh" ? "Ngừng KD" : "Kinh doanh lại", "kho-btn-ghost", null))
+                                @Html.Partial("_PostButton", new PostButtonModel("Thuoc", "Delete", ma, "Xóa", "kho-btn-danger", "Xóa thuốc " + ma + "?"))
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

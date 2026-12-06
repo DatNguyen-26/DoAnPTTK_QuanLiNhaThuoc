@@ -1,0 +1,68 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@using DoAnPTTK_QuanLiNhaThuoc.Security
+@{
+    ViewBag.Title = "Tài khoản";
+    var me = CurrentUser.Get(Context);
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Tài khoản</h1>
+        <p class="kho-sub">Cấp, khóa và đặt lại mật khẩu cho tài khoản đăng nhập.</p>
+    </div>
+    <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Cấp tài khoản</a>
+</div>
+
+@Html.Partial("_Alerts")
+
+<form method="get" action="@Url.Action("Index")" class="kho-card" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="@ViewBag.Q" class="kho-input" style="max-width:320px" placeholder="Tìm tên đăng nhập, họ tên, mã nhân viên..." />
+    <button type="submit" class="kho-btn kho-btn-primary">Tìm</button>
+</form>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr><th>Mã TK</th><th>Tên đăng nhập</th><th>Nhân viên</th><th>Vai trò</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="kho-empty">Chưa có tài khoản nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var ma = Convert.ToString(r["MaTaiKhoan"]);
+                    var st = Convert.ToString(r["TrangThai"]);
+                    var isMe = me != null && me.MaTaiKhoan == ma;
+                    <tr>
+                        <td><strong>@ma</strong></td>
+                        <td>
+                            @r["TenDangNhap"] @if (isMe)
+                        {<span class="kho-badge kho-badge-off">Bạn</span>}
+                        </td>
+                        <td>
+                            @r["HoTen"] (@r["MaNV"]) @if (Convert.ToString(r["TrangThaiNV"]) == "NgungLam")
+                            {<span class="kho-badge kho-badge-err">Đã nghỉ</span>}
+                        </td>
+                        <td>@DanhMucUi.Nhan(Convert.ToString(r["VaiTro"]))</td>
+                        <td>@(((DateTime)r["NgayTao"]).ToString("dd/MM/yyyy"))</td>
+                        <td><span class="kho-badge @DanhMucUi.Css(st)">@DanhMucUi.Nhan(st)</span></td>
+                        <td style="white-space:nowrap">
+                            <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Edit", new { id = ma })">Sửa</a>
+                            <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("ResetPassword", new { id = ma })">Đặt lại MK</a>
+                            @if (!isMe)
+                            {
+                                @Html.Partial("_PostButton", new PostButtonModel("TaiKhoan", "DoiTrangThai", ma, st == "HoatDong" ? "Khóa" : "Mở khóa", "kho-btn-ghost", null))
+                                @Html.Partial("_PostButton", new PostButtonModel("TaiKhoan", "Delete", ma, "Xóa", "kho-btn-danger", "Xóa tài khoản " + ma + "?"))
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

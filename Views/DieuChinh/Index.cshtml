@@ -1,0 +1,92 @@
+﻿@model System.Data.DataTable
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{
+    ViewBag.Title = "Điều chỉnh tồn kho";
+    var ls = ViewBag.LichSu as System.Data.DataTable ?? new System.Data.DataTable();
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Điều chỉnh tồn kho</h1>
+        <p class="kho-sub">Chỉ điều chỉnh được phiếu kiểm kê đã duyệt và chưa điều chỉnh. Mỗi phiếu chỉ điều chỉnh một lần.</p>
+    </div>
+</div>
+
+@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (ViewBag.Loi != null)
+{<div class="kho-alert kho-err">@ViewBag.Loi</div>}
+
+<div class="kho-card">
+    <h2>Phiếu đã duyệt, chờ điều chỉnh</h2>
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr><th>Mã phiếu</th><th>Ngày lập</th><th>Ngày duyệt</th><th>Người lập</th><th class="num">Lô chênh lệch</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="6" class="kho-empty">Không có phiếu nào chờ điều chỉnh.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    <tr>
+                        <td><strong>@r["MaPhieuKiemKe"]</strong></td>
+                        <td>@(((DateTime)r["NgayKiemKe"]).ToString("dd/MM/yyyy"))</td>
+                        <td>@(r["NgayDuyet"] == DBNull.Value ? "—" : ((DateTime)r["NgayDuyet"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                        <td>@r["NguoiLap"]</td>
+                        <td class="num">@r["SoLoLech"]</td>
+                        <td class="num"><a class="kho-btn kho-btn-primary kho-btn-sm" href="@Url.Action("Preview", new { id = Convert.ToString(r["MaPhieuKiemKe"]) })">Xem và điều chỉnh</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="kho-card">
+    <h2>Lịch sử điều chỉnh (100 lần gần nhất)</h2>
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Thời điểm</th>
+                    <th>Phiếu</th>
+                    <th>Thuốc</th>
+                    <th>Số lô</th>
+                    <th class="num">Trước</th>
+                    <th class="num">Sau</th>
+                    <th class="num">Chênh lệch</th>
+                    <th>Lý do</th>
+                    <th>Người thực hiện</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (ls.Rows.Count == 0)
+                {
+                    <tr><td colspan="9" class="kho-empty">Chưa có lần điều chỉnh nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in ls.Rows)
+                {
+                    var cl = Convert.ToInt32(r["ChenhLech"]);
+                    var mau = cl > 0 ? "#027a48" : (cl < 0 ? "#b42318" : "inherit");
+                    <tr>
+                        <td>@(((DateTime)r["NgayDieuChinh"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                        <td>@(r["MaPhieuKiemKe"] == DBNull.Value ? "—" : Convert.ToString(r["MaPhieuKiemKe"]))</td>
+                        <td>@r["TenThuoc"]</td>
+                        <td>@r["SoLo"]</td>
+                        <td class="num">@r["SoLuongTruoc"]</td>
+                        <td class="num">@r["SoLuongSau"]</td>
+                        <td class="num" style="color:@mau;font-weight:700">@(cl > 0 ? "+" + cl : cl.ToString())</td>
+                        <td>@r["LyDo"]</td>
+                        <td>@r["HoTen"]</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

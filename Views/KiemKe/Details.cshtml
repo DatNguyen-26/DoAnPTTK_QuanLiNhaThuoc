@@ -1,0 +1,222 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.KiemKeDetailsViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = "Phiếu kiểm kê " + Model.MaPhieuKiemKe; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>
+            Phiếu kiểm kê @Model.MaPhieuKiemKe
+            <span class="kho-badge @KiemKeUi.Css(Model.TrangThai)">@KiemKeUi.Nhan(Model.TrangThai)</span>
+            @if (Model.DaDieuChinh)
+            {<span class="kho-badge kho-badge-off">Đã điều chỉnh tồn</span>}
+        </h1>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách phiếu</a>
+</div>
+
+@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+
+@if (Model.TrangThai == "YeuCauKiemTraLai" && !string.IsNullOrEmpty(Model.LyDoTraLai))
+{
+    <div class="kho-alert kho-err"><strong>Phiếu bị trả lại:</strong> @Model.LyDoTraLai</div>
+}
+@if (Model.LechTon && !Model.DaDieuChinh)
+{
+    <div class="kho-alert kho-err">
+        Tồn kho hiện tại của một số lô khác với tồn hệ thống ghi trên phiếu (do có nhập/bán sau khi lập phiếu).
+        Phiếu này sẽ không điều chỉnh tồn được, hãy lập phiếu kiểm kê mới.
+    </div>
+}
+
+<div class="kho-card">
+    <dl class="kho-info">
+        <div><dt>Ngày lập</dt><dd>@Model.NgayKiemKe.ToString("dd/MM/yyyy HH:mm")</dd></div>
+        <div><dt>Người lập</dt><dd>@Model.NguoiLap</dd></div>
+        <div><dt>Ngày gửi duyệt</dt><dd>@(Model.NgayGui.HasValue ? Model.NgayGui.Value.ToString("dd/MM/yyyy HH:mm") : "—")</dd></div>
+        <div><dt>Người duyệt</dt><dd>@(string.IsNullOrEmpty(Model.NguoiDuyet) ? "—" : Model.NguoiDuyet)</dd></div>
+        <div><dt>Ngày duyệt</dt><dd>@(Model.NgayDuyet.HasValue ? Model.NgayDuyet.Value.ToString("dd/MM/yyyy HH:mm") : "—")</dd></div>
+        <div><dt>Ghi chú</dt><dd>@(string.IsNullOrEmpty(Model.GhiChu) ? "—" : Model.GhiChu)</dd></div>
+    </dl>
+</div>
+
+<form method="post" action="@Url.Action("SaveLines", "KiemKe")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="MaPhieuKiemKe" value="@Model.MaPhieuKiemKe" />
+    <div class="kho-card">
+        <h2>Số liệu theo lô</h2>
+        <div class="kho-scroll">
+            <table class="kho-table">
+                <thead>
+                    <tr>
+                        <th>Thuốc</th>
+                        <th>Số lô</th>
+                        <th>Vị trí</th>
+                        <th class="num">Tồn hệ thống</th>
+                        <th class="num">Thực tế</th>
+                        <th class="num">Chênh lệch</th>
+                        <th>Tình trạng</th>
+                        <th>Nguyên nhân chênh lệch</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Dong.Rows.Count; i++)
+                    {
+                        var r = Model.Dong.Rows[i];
+                        var ma = Convert.ToString(r["MaCTKK"]);
+                        var heThong = Convert.ToInt32(r["SoLuongHeThong"]);
+                        var tonNay = Convert.ToInt32(r["TonHienTai"]);
+                        KiemKeLineInput inp = null;
+                        if (Model.Nhap != null && Model.Nhap.ContainsKey(ma)) { inp = Model.Nhap[ma]; }
+                        var thucTe = inp != null && inp.SoLuongThucTe.HasValue ? inp.SoLuongThucTe.Value : Convert.ToInt32(r["SoLuongThucTe"]);
+                        var tinh = inp != null ? inp.TinhTrang : Convert.ToString(r["TinhTrang"]);
+                        var nguyenNhan = inp != null ? inp.NguyenNhanChenhLech : Convert.ToString(r["NguyenNhanChenhLech"]);
+                        var ghiChu = inp != null ? inp.GhiChu : Convert.ToString(r["GhiChu"]);
+                        var cl = thucTe - heThong;
+                        var mau = cl > 0 ? "#027a48" : (cl < 0 ? "#b42318" : "inherit");
+                        <tr>
+                            <td>
+                                @r["TenThuoc"]
+                                <input type="hidden" name="Lines[@i].MaCTKK" value="@ma" />
+                            </td>
+                            <td>@r["SoLo"]</td>
+                            <td>@r["ViTriLuuTru"]</td>
+                            <td class="num">
+                                @heThong
+                                @if (heThong != tonNay)
+                                {
+                                    <div style="font-size:12px;color:#b42318">hiện tại: @tonNay</div>
+                                }
+                            </td>
+                            <td class="num">
+                                @if (Model.DuocSua)
+                                {
+                                    <input type="number" min="0" step="1" class="kho-input" style="width:90px;text-align:right"
+                                           name="Lines[@i].SoLuongThucTe" value="@thucTe" data-he-thong="@heThong" data-id="@i" />
+                                }
+                                else
+                                {
+                                    @thucTe
+                                }
+                            </td>
+                            <td class="num" id="cl-@i" style="color:@mau;font-weight:700">@(cl > 0 ? "+" + cl : cl.ToString())</td>
+                            <td>
+                                @if (Model.DuocSua)
+                                {
+                                    <select class="kho-input" name="Lines[@i].TinhTrang">
+                                        @foreach (var o in KiemKeUi.TinhTrang)
+                                        {
+                                            <option value="@o.Key" @(tinh == o.Key ? "selected" : "")>@o.Value</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    @KiemKeUi.TinhTrangNhan(tinh)
+                                }
+                            </td>
+                            <td>
+                                @if (Model.DuocSua)
+                                {
+                                    <input type="text" class="kho-input" name="Lines[@i].NguyenNhanChenhLech" value="@nguyenNhan" maxlength="500" />
+                                }
+                                else
+                                {
+                                    @nguyenNhan
+                                }
+                            </td>
+                            <td>
+                                @if (Model.DuocSua)
+                                {
+                                    <input type="text" class="kho-input" name="Lines[@i].GhiChu" value="@ghiChu" maxlength="500" />
+                                }
+                                else
+                                {
+                                    @ghiChu
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.DuocSua)
+        {
+            <div class="kho-actions">
+                <button type="submit" name="submit" value="save" class="kho-btn kho-btn-ghost">Lưu nháp</button>
+                <button type="submit" name="submit" value="send" class="kho-btn kho-btn-primary"
+                        onclick="return confirm('Lưu và gửi phiếu cho quản lý duyệt?');">
+                    Lưu và gửi duyệt
+                </button>
+            </div>
+        }
+    </div>
+</form>
+
+@if (Model.TrangThai == "Nhap" && !Model.DaDieuChinh)
+{
+    <div class="kho-card">
+        <h2>Xóa phiếu nháp</h2>
+        @using (Html.BeginForm("Delete", "KiemKe", new { id = Model.MaPhieuKiemKe }, FormMethod.Post, new { style = "margin:0" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="kho-btn kho-btn-danger" onclick="return confirm('Xóa phiếu nháp này?');">Xóa phiếu</button>
+        }
+    </div>
+}
+
+@if (Model.TrangThai == "ChoDuyet")
+{
+    if (Model.CoQuyenDuyet)
+    {
+        <div class="kho-card">
+            <h2>Duyệt phiếu</h2>
+            <form method="post" action="@Url.Action("Review", "KiemKe", new { id = Model.MaPhieuKiemKe })" style="margin:0 0 16px">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ketQua" value="DaDuyet" />
+                <button type="submit" class="kho-btn kho-btn-primary" onclick="return confirm('Duyệt phiếu kiểm kê này?');">Duyệt phiếu</button>
+            </form>
+            <form method="post" action="@Url.Action("Review", "KiemKe", new { id = Model.MaPhieuKiemKe })" style="margin:0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ketQua" value="YeuCauKiemTraLai" />
+                <label style="font-weight:600;font-size:13px;display:block;margin-bottom:4px">Lý do trả lại (bắt buộc)</label>
+                <textarea name="lyDo" class="kho-input" rows="2" maxlength="500" placeholder="VD: Cần đối chiếu lại số lượng thực tế lô LO006"></textarea>
+                <div class="kho-actions">
+                    <button type="submit" class="kho-btn kho-btn-danger">Trả lại để kiểm tra lại</button>
+                </div>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="kho-alert kho-info" style="background:#eff8ff;color:#175cd3">Phiếu đang chờ quản lý duyệt.</div>
+    }
+}
+
+@if (Model.TrangThai == "DaDuyet" && !Model.DaDieuChinh)
+{
+    <div class="kho-card">
+        <h2>Điều chỉnh tồn kho</h2>
+        <p class="kho-sub" style="margin-bottom:12px">Phiếu đã được duyệt. Bước cuối là điều chỉnh tồn kho theo số lượng thực tế.</p>
+        <a class="kho-btn kho-btn-primary" href="@Url.Action("Preview", "DieuChinh", new { id = Model.MaPhieuKiemKe })">Đi tới điều chỉnh tồn</a>
+    </div>
+}
+
+@section scripts {
+    <script>
+        document.querySelectorAll('input[data-he-thong]').forEach(function (el) {
+            el.addEventListener('input', function () {
+                var d = parseInt(el.value, 10) - parseInt(el.getAttribute('data-he-thong'), 10);
+                var cell = document.getElementById('cl-' + el.getAttribute('data-id'));
+                if (!cell) return;
+                cell.textContent = isNaN(d) ? '' : (d > 0 ? '+' + d : String(d));
+                cell.style.color = d > 0 ? '#027a48' : (d < 0 ? '#b42318' : 'inherit');
+            });
+        });
+    </script>
+}

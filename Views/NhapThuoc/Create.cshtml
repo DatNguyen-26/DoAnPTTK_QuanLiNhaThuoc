@@ -1,0 +1,40 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.PhieuNhapCreateViewModel
+@{ ViewBag.Title = "Lập phiếu nhập"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Lập phiếu nhập</h1>
+        <p class="kho-sub">Chọn nhà cung cấp. Sau khi tạo, bạn thêm các dòng thuốc ở bước tiếp theo.</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách phiếu</a>
+</div>
+
+<div class="kho-card">
+    @using (Html.BeginForm("Create", "NhapThuoc", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+        <div class="kho-grid">
+            <div>
+                <label for="MaNCC">Nhà cung cấp *</label>
+                @Html.DropDownListFor(m => m.MaNCC, Model.DanhSachNCC, "-- Chọn nhà cung cấp --", new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.MaNCC)
+            </div>
+            <div>
+                <label for="SoChungTu">Số chứng từ</label>
+                @Html.TextBoxFor(m => m.SoChungTu, new { @class = "kho-input", placeholder = "VD: HDN-005" })
+                @Html.ValidationMessageFor(m => m.SoChungTu)
+            </div>
+            <div>
+                <label for="GhiChu">Ghi chú</label>
+                @Html.TextBoxFor(m => m.GhiChu, new { @class = "kho-input" })
+                @Html.ValidationMessageFor(m => m.GhiChu)
+            </div>
+        </div>
+        <div class="kho-actions">
+            <button type="submit" class="kho-btn kho-btn-primary">Tạo phiếu và thêm thuốc</button>
+            <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    }
+</div>

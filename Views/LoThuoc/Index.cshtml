@@ -1,0 +1,96 @@
+﻿@model System.Data.DataTable
+@using System.Web.Mvc
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{
+    ViewBag.Title = "Lô thuốc";
+    var tt = ViewBag.TrangThai as string ?? "";
+    var mt = ViewBag.MaThuoc as string ?? "";
+    var ds = ViewBag.DsThuoc as List<SelectListItem> ?? new List<SelectListItem>();
+}
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Lô thuốc</h1>
+        <p class="kho-sub">Theo dõi lô, hạn sử dụng và vị trí lưu trữ. Số lượng tồn chỉ thay đổi qua nhập, bán, kiểm kê và điều chỉnh.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        @using (Html.BeginForm("CapNhatHetHan", "LoThuoc", FormMethod.Post, new { style = "margin:0", onsubmit = "return confirm('Chuyển mọi lô đang bán đã quá hạn sang trạng thái Hết hạn?');" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="kho-btn kho-btn-ghost">Cập nhật lô hết hạn</button>
+        }
+        <a class="kho-btn kho-btn-primary" href="@Url.Action("Create")">+ Thêm lô</a>
+    </div>
+</div>
+
+@Html.Partial("_Alerts")
+
+<form method="get" action="@Url.Action("Index")" class="kho-card" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="@ViewBag.Q" class="kho-input" style="max-width:260px" placeholder="Tìm số lô, mã lô, tên thuốc..." />
+    <select name="maThuoc" class="kho-input" style="max-width:240px">
+        <option value="">Tất cả thuốc</option>
+        @foreach (var it in ds)
+        {
+            <option value="@it.Value" selected="@(it.Value == mt)">@it.Text</option>
+        }
+    </select>
+    <select name="trangThai" class="kho-input" style="max-width:180px">
+        <option value="">Tất cả trạng thái</option>
+        @foreach (var s in new[] { "DangBan", "TamNgung", "HetHan", "HuHong", "ChoXuLy" })
+        {
+            <option value="@s" selected="@(tt == s)">@DanhMucUi.Nhan(s)</option>
+        }
+    </select>
+    <button type="submit" class="kho-btn kho-btn-primary">Lọc</button>
+</form>
+
+<div class="kho-card">
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Mã lô</th>
+                    <th>Thuốc</th>
+                    <th>Số lô</th>
+                    <th>Hạn sử dụng</th>
+                    <th class="num">Tồn</th>
+                    <th>Vị trí</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="8" class="kho-empty">Không có lô nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Rows)
+                {
+                    var ma = Convert.ToString(r["MaLo"]);
+                    var st = Convert.ToString(r["TrangThai"]);
+                    var ngay = Convert.ToInt32(r["SoNgayConLai"]);
+                    <tr>
+                        <td><strong>@ma</strong></td>
+                        <td>@r["TenThuoc"]</td>
+                        <td>@r["SoLo"]</td>
+                        <td>
+                            @(((DateTime)r["HanSuDung"]).ToString("dd/MM/yyyy"))
+                            @if (ngay <= 0)
+                            {<span class="kho-badge kho-badge-err">Quá hạn</span>}
+                            else if (ngay <= 90)
+                            {<span class="kho-badge kho-badge-wait">Còn @ngay ngày</span>}
+                        </td>
+                        <td class="num">@r["SoLuongTon"] @r["DonViTinh"]</td>
+                        <td>@r["ViTriLuuTru"]</td>
+                        <td><span class="kho-badge @DanhMucUi.Css(st)">@DanhMucUi.Nhan(st)</span></td>
+                        <td style="white-space:nowrap">
+                            <a class="kho-btn kho-btn-ghost kho-btn-sm" href="@Url.Action("Edit", new { id = ma })">Sửa</a>
+                            @Html.Partial("_PostButton", new PostButtonModel("LoThuoc", "Delete", ma, "Xóa", "kho-btn-danger", "Xóa lô " + ma + "?"))
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

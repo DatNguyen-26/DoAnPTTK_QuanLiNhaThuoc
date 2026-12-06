@@ -1,0 +1,71 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.TaiKhoanFormViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = Model.IsEdit ? "Sửa tài khoản" : "Cấp tài khoản"; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>@ViewBag.Title</h1>
+        <p class="kho-sub">Mỗi nhân viên có tối đa một tài khoản. Quyền lấy theo vai trò của nhân viên.</p>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách</a>
+</div>
+
+<div class="kho-card">
+    @using (Html.BeginForm(Model.IsEdit ? "Edit" : "Create", "TaiKhoan", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+        @Html.HiddenFor(m => m.MaTaiKhoan)
+        <div class="kho-grid">
+            @if (Model.IsEdit)
+            {
+                @Html.HiddenFor(m => m.MaNV)
+                <div><label>Mã tài khoản</label><input class="kho-input" value="@Model.MaTaiKhoan" disabled /></div>
+                <div><label>Nhân viên</label><input class="kho-input" value="@Model.HoTenNV (@Model.MaNV)" disabled /></div>
+                <div><label>Vai trò</label><input class="kho-input" value="@DanhMucUi.Nhan(Model.VaiTroNV)" disabled /></div>
+            }
+            else
+            {
+                <div>
+                    <label for="MaNV">Nhân viên *</label>
+                    @Html.DropDownListFor(m => m.MaNV, Model.DanhSachNV, "-- Chọn nhân viên chưa có tài khoản --", new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.MaNV)
+                </div>
+            }
+            <div>
+                <label for="TenDangNhap">Tên đăng nhập *</label>
+                @Html.TextBoxFor(m => m.TenDangNhap, new { @class = "kho-input", autocomplete = "off" })
+                @Html.ValidationMessageFor(m => m.TenDangNhap)
+            </div>
+            @if (Model.IsEdit)
+            {
+                <div>
+                    <label for="TrangThai">Trạng thái</label>
+                    @Html.DropDownListFor(m => m.TrangThai, DanhMucUi.Items("HoatDong", "Khoa"), new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.TrangThai)
+                </div>
+            }
+            else
+            {
+                <div>
+                    <label for="MatKhau">Mật khẩu *</label>
+                    @Html.PasswordFor(m => m.MatKhau, new { @class = "kho-input", autocomplete = "new-password" })
+                    @Html.ValidationMessageFor(m => m.MatKhau)
+                </div>
+                <div>
+                    <label for="XacNhanMatKhau">Nhập lại mật khẩu *</label>
+                    @Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "kho-input", autocomplete = "new-password" })
+                </div>
+            }
+        </div>
+        if (!Model.IsEdit)
+        {
+            <p class="kho-hint">Mật khẩu 8–100 ký tự, gồm cả chữ và số. Muốn đổi mật khẩu sau này, dùng "Đặt lại MK" ở danh sách.</p>
+        }
+        <div class="kho-actions">
+            <button type="submit" class="kho-btn kho-btn-primary">@(Model.IsEdit ? "Lưu thay đổi" : "Cấp tài khoản")</button>
+            <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">Hủy</a>
+        </div>
+    }
+</div>

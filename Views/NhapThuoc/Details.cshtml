@@ -1,0 +1,145 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.PhieuNhapDetailsViewModel
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@{ ViewBag.Title = "Phiếu nhập " + Model.MaPhieuNhap; }
+@section styles { @Html.Partial("_KhoStyles") }
+
+<div class="kho-head">
+    <div>
+        <h1>Phiếu nhập @Model.MaPhieuNhap <span class="kho-badge @PhieuNhapUi.Css(Model.TrangThai)">@PhieuNhapUi.Nhan(Model.TrangThai)</span></h1>
+    </div>
+    <a class="kho-btn kho-btn-ghost" href="@Url.Action("Index")">← Danh sách phiếu</a>
+</div>
+
+@if (TempData["Ok"] != null)
+{<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
+@if (TempData["Err"] != null)
+{<div class="kho-alert kho-err">@TempData["Err"]</div>}
+
+<div class="kho-card">
+    <dl class="kho-info">
+        <div><dt>Nhà cung cấp</dt><dd>@Model.TenNCC</dd></div>
+        <div><dt>Ngày lập</dt><dd>@Model.NgayNhap.ToString("dd/MM/yyyy HH:mm")</dd></div>
+        <div><dt>Người lập</dt><dd>@Model.NguoiLap</dd></div>
+        <div><dt>Số chứng từ</dt><dd>@(string.IsNullOrEmpty(Model.SoChungTu) ? "—" : Model.SoChungTu)</dd></div>
+        <div><dt>Ghi chú</dt><dd>@(string.IsNullOrEmpty(Model.GhiChu) ? "—" : Model.GhiChu)</dd></div>
+    </dl>
+</div>
+
+<div class="kho-card">
+    <h2>Các dòng thuốc</h2>
+    <div class="kho-scroll">
+        <table class="kho-table">
+            <thead>
+                <tr>
+                    <th>Thuốc</th>
+                    <th>Số lô</th>
+                    <th>Hạn dùng</th>
+                    <th class="num">Số lượng</th>
+                    <th class="num">Đơn giá nhập</th>
+                    <th class="num">Thành tiền</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Dong.Rows.Count == 0)
+                {
+                    <tr><td colspan="7" class="kho-empty">Chưa có dòng thuốc nào.</td></tr>
+                }
+                @foreach (System.Data.DataRow r in Model.Dong.Rows)
+                {
+                    <tr>
+                        <td>@r["TenThuoc"] <span style="color:var(--muted,#667085)">(@r["DonViTinh"])</span></td>
+                        <td>@r["SoLo"]</td>
+                        <td>@(((DateTime)r["HanSuDung"]).ToString("dd/MM/yyyy"))</td>
+                        <td class="num">@r["SoLuongNhap"]</td>
+                        <td class="num">@(Convert.ToDecimal(r["DonGiaNhap"]).ToString("N0")) đ</td>
+                        <td class="num">@(Convert.ToDecimal(r["ThanhTien"]).ToString("N0")) đ</td>
+                        <td class="num">
+                            @if (Model.DuocSua)
+                            {
+                                using (Html.BeginForm("RemoveLine", "NhapThuoc", new { id = Model.MaPhieuNhap, maCT = Convert.ToString(r["MaCTPN"]) }, FormMethod.Post, new { style = "margin:0" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="kho-btn kho-btn-ghost kho-btn-sm" onclick="return confirm('Xóa dòng này khỏi phiếu?');">Xóa</button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="num">Tổng tiền</td>
+                    <td class="num">@Model.TongTien.ToString("N0") đ</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@if (Model.DuocSua)
+{
+    <div class="kho-card">
+        <h2>Thêm dòng thuốc</h2>
+        @using (Html.BeginForm("AddLine", "NhapThuoc", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.Form.MaPhieuNhap)
+            @Html.ValidationSummary(true, "", new { @class = "kho-alert kho-err" })
+            <div class="kho-grid">
+                <div>
+                    <label>Thuốc *</label>
+                    @Html.DropDownListFor(m => m.Form.MaThuoc, Model.DanhSachThuoc, "-- Chọn thuốc --", new { @class = "kho-input" })
+                    @Html.ValidationMessageFor(m => m.Form.MaThuoc)
+                </div>
+                <div>
+                    <label>Số lô *</label>
+                    @Html.TextBoxFor(m => m.Form.SoLo, new { @class = "kho-input", placeholder = "VD: PARA-2501" })
+                    @Html.ValidationMessageFor(m => m.Form.SoLo)
+                </div>
+                <div>
+                    <label>Hạn sử dụng (lô mới)</label>
+                    @Html.TextBoxFor(m => m.Form.HanSuDung, new { @class = "kho-input", type = "date" })
+                    @Html.ValidationMessageFor(m => m.Form.HanSuDung)
+                </div>
+                <div>
+                    <label>Vị trí lưu trữ (lô mới)</label>
+                    @Html.TextBoxFor(m => m.Form.ViTriLuuTru, new { @class = "kho-input", placeholder = "VD: Tủ A - Kệ 1" })
+                    @Html.ValidationMessageFor(m => m.Form.ViTriLuuTru)
+                </div>
+                <div>
+                    <label>Số lượng nhập *</label>
+                    @Html.TextBoxFor(m => m.Form.SoLuongNhap, new { @class = "kho-input", type = "number", min = "1", step = "1" })
+                    @Html.ValidationMessageFor(m => m.Form.SoLuongNhap)
+                </div>
+                <div>
+                    <label>Đơn giá nhập (đ) *</label>
+                    @Html.TextBoxFor(m => m.Form.DonGiaNhap, new { @class = "kho-input", type = "number", min = "0", step = "1" })
+                    @Html.ValidationMessageFor(m => m.Form.DonGiaNhap)
+                </div>
+            </div>
+            <p class="kho-hint">Số lô đã có của thuốc này thì hệ thống dùng lô đó (không cần hạn dùng). Số lô chưa có thì tạo lô mới, bắt buộc nhập hạn dùng.</p>
+            <div class="kho-actions">
+                <button type="submit" class="kho-btn kho-btn-primary">+ Thêm dòng</button>
+            </div>
+        }
+    </div>
+
+    <div class="kho-card">
+        <h2>Hoàn tất phiếu</h2>
+        <p class="kho-sub" style="margin-bottom:12px">Xác nhận sẽ cộng số lượng vào từng lô và khóa phiếu, không sửa lại được.</p>
+        <div class="kho-actions" style="margin-top:0">
+            @using (Html.BeginForm("Confirm", "NhapThuoc", new { id = Model.MaPhieuNhap }, FormMethod.Post, new { style = "margin:0" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="kho-btn kho-btn-primary" onclick="return confirm('Xác nhận phiếu nhập? Tồn kho sẽ được cộng và không sửa lại được.');">Xác nhận phiếu nhập</button>
+            }
+            @using (Html.BeginForm("Cancel", "NhapThuoc", new { id = Model.MaPhieuNhap }, FormMethod.Post, new { style = "margin:0" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="kho-btn kho-btn-danger" onclick="return confirm('Hủy phiếu nhập này?');">Hủy phiếu</button>
+            }
+        </div>
+    </div>
+}
