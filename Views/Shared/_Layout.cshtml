@@ -1,39 +1,68 @@
-﻿<!DOCTYPE html>
-<html>
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - My ASP.NET Application</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title · Dược Tâm An</title>
     @Styles.Render("~/Content/css")
-    @Scripts.Render("~/bundles/modernizr")
+    @RenderSection("styles", required: false)
 </head>
 <body>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark">
-        <div class="container">
-            @Html.ActionLink("Application name", "Index", "Home", new { area = "" }, new { @class = "navbar-brand" })
-            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" title="Toggle navigation" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
-                    <li>@Html.ActionLink("Home", "Index", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("About", "About", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("Contact", "Contact", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                </ul>
+    <button class="mobile-menu-button" type="button" aria-label="Mở menu" onclick="document.body.classList.toggle('sidebar-open')">☰</button>
+    <div class="app-shell">
+        <aside class="sidebar" id="appSidebar">
+            <a class="brand" href="@Url.Action("Index", "Home")"><span class="brand-mark">✚</span><span><strong>Dược Tâm An</strong><small>QUẢN LÝ NHÀ THUỐC</small></span></a>
+            <div class="branch-chip"><span class="status-dot"></span> Nhà thuốc · Cơ sở chính</div>
+            <nav class="side-nav" aria-label="Điều hướng chính">
+                <div class="nav-caption">TỔNG QUAN</div>
+                @Nav("▦", "Dashboard", "BaoCao", "Index")
+                <div class="nav-caption">QUẢN LÝ BÁN HÀNG</div>
+                @Nav("♙", "Khách hàng", "KhachHang", "Index")
+                @Nav("＋", "Tiếp nhận", "TiepNhan", "Index")
+                @Nav("▤", "Đơn thuốc", "DonThuoc", "Index")
+                @Nav("▣", "Bán thuốc", "BanThuoc", "Index")
+                @Nav("▧", "Hóa đơn", "HoaDon", "Index")
+                @Nav("◉", "Thanh toán", "ThanhToan", "Index")
+                <div class="nav-caption">QUẢN LÝ KHO</div>
+                @ModuleNav("Thuốc", "thuoc")
+                @ModuleNav("Lô thuốc", "lot")
+                @ModuleNav("Nhà cung cấp", "nhacungcap")
+                @ModuleNav("Nhập thuốc", "nhapthuoc")
+                @ModuleNav("Kiểm kê kho", "kiemke")
+                @ModuleNav("Điều chỉnh tồn", "dieuchinh")
+                <div class="nav-caption">THỐNG KÊ & HỆ THỐNG</div>
+                @Nav("▥", "Báo cáo doanh thu", "BaoCao", "ThongKe")
+                @ModuleNav("Tài khoản", "taikhoan")
+            </nav>
+            <div class="sidebar-foot"><div class="secure-mark">✓</div><span><strong>Dữ liệu an toàn</strong><small>Kết nối cơ sở dữ liệu nội bộ</small></span></div>
+        </aside>
+        <div class="sidebar-scrim" onclick="document.body.classList.remove('sidebar-open')"></div>
+        <main class="main-area">
+            <header class="topbar">
+                <div class="topbar-left"><span class="topbar-context">HỆ THỐNG QUẢN LÝ</span><span class="topbar-divider">/</span><span>@(ViewBag.Title ?? "Nhà thuốc")</span></div>
+                <div class="topbar-right">
+                    <form class="global-search" method="get" action="@Url.Action("Index", "KhachHang")"><span>⌕</span><input name="q" type="search" placeholder="Tìm khách hàng..." aria-label="Tìm khách hàng" /></form>
+                    <button class="icon-button notification-button" type="button" aria-label="Thông báo">♧<i></i></button>
+                    <div class="account-chip"><span class="avatar">Đ</span><span class="account-text"><strong>Nhân viên</strong><small>Quầy bán lẻ</small></span><span class="chevron">⌄</span></div>
+                </div>
+            </header>
+            <div class="page-wrap">
+                @RenderBody()
+                <footer class="app-footer"><span>© @DateTime.Now.Year Dược Tâm An</span><span>Hệ thống quản lý nhà thuốc <b>•</b> Nhóm 11</span></footer>
             </div>
-        </div>
-    </nav>
-    <div class="container body-content">
-        @RenderBody()
-        <hr />
-        <footer>
-            <p>&copy; @DateTime.Now.Year - My ASP.NET Application</p>
-        </footer>
+        </main>
     </div>
-
-    @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
     @RenderSection("scripts", required: false)
 </body>
 </html>
+@helper Nav(string icon, string label, string controller, string action)
+{
+    var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals(controller, System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["action"] as string ?? "").Equals(action, System.StringComparison.OrdinalIgnoreCase);
+    <a class="side-link @(active ? "active" : "")" href="@Url.Action(action, controller)"><span class="side-icon">@icon</span><span>@label</span>@if (active) { <span class="active-mark"></span> }</a>
+}
+@helper ModuleNav(string label, string id)
+{
+    var active = (ViewContext.RouteData.Values["controller"] as string ?? "").Equals("Module", System.StringComparison.OrdinalIgnoreCase) && (ViewContext.RouteData.Values["id"] as string ?? "").Equals(id, System.StringComparison.OrdinalIgnoreCase);
+    <a class="side-link side-link-sub @(active ? "active" : "")" href="@Url.Action("Index", "Module", new { id = id })"><span class="side-subdot"></span><span>@label</span></a>
+}

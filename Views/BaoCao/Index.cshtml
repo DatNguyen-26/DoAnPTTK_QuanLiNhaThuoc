@@ -1,0 +1,28 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel
+@using System.Data
+@{
+    ViewBag.Title = Model.Title;
+}
+<div class="page-heading">
+    <div><div class="breadcrumb-line"><span>Tổng quan</span><span>/</span><strong>Báo cáo & thống kê</strong></div><h1>Tổng quan nhà thuốc</h1><p>Tổng quan hoạt động theo dữ liệu hiện có trong hệ thống.</p></div>
+    <div class="heading-actions"><span class="date-chip">◷ &nbsp;@System.DateTime.Now.ToString("dddd, dd/MM/yyyy")</span></div>
+</div>
+<div class="dashboard-label"><div><span class="section-kicker">TỔNG QUAN KINH DOANH</span><h2>Chỉ số hoạt động</h2></div><span class="live-pill"><i></i> Cập nhật từ database</span></div>
+<div class="metric-grid">
+    @if (Model.MetricLabels != null) { for (var i = 0; i < Model.MetricLabels.Length; i++) { var value = Model.MetricValues[i]; var money = i == 0; <article class="metric-card"><div class="metric-top"><span class="metric-icon metric-icon-@i">@(i == 0 ? "₫" : i == 1 ? "▧" : i == 2 ? "✚" : "♙")</span><span class="metric-period">Toàn thời gian</span></div><div class="metric-label">@Model.MetricLabels[i]</div><div class="metric-value">@(money ? System.String.Format("{0:N0} ₫", value) : System.String.Format("{0:N0}", value))</div><div class="metric-note">Số liệu thực tế trong cơ sở dữ liệu</div></article> } }
+</div>
+<div class="dashboard-grid">
+    <section class="content-card report-card"><div class="card-heading"><div><span class="section-kicker">DOANH THU</span><h2>Hóa đơn gần đây</h2></div><a class="text-link" href="@Url.Action("Index", "HoaDon")">Xem hóa đơn <span>→</span></a></div>
+        @if (Model.Data != null && Model.Data.Rows.Count > 0) { <div class="table-responsive"><table class="data-table compact-table"><thead><tr>@foreach (DataColumn c in Model.Data.Columns) { <th>@c.ColumnName</th> }</tr></thead><tbody>@foreach (DataRow row in Model.Data.Rows) { <tr>@foreach (DataColumn c in Model.Data.Columns) { var v = row[c]; <td>@(v == DBNull.Value ? "—" : v is System.DateTime ? ((System.DateTime)v).ToString("dd/MM/yyyy") : v)</td> }</tr> }</tbody></table></div> }
+        else { <div class="empty-state compact-empty"><strong>@Model.EmptyMessage</strong></div> }
+    </section>
+    <section class="content-card stock-card"><div class="card-heading"><div><span class="section-kicker">THEO DÕI KHO</span><h2>Lô thuốc cần chú ý</h2></div><span class="stock-symbol">⌁</span></div>
+        @if (Model.SecondaryData != null && Model.SecondaryData.Rows.Count > 0) { <div class="stock-list">@foreach (DataRow row in Model.SecondaryData.Rows) { <div class="stock-row"><span class="stock-row-icon">✚</span><span class="stock-row-name"><strong>@row["TenThuoc"]</strong><small>@row["MaLo"] · HSD @System.Convert.ToDateTime(row["HanSuDung"]).ToString("dd/MM/yyyy")</small></span><span class="stock-quantity">@row["SoLuongTon"]</span></div> }</div> }
+        else { <p class="stock-description">Chưa có lô thuốc trong danh sách theo dõi.</p> }
+        <a class="stock-link" href="@Url.Action("Index", "Module", new { id = "lot" })">Kiểm tra tồn kho <span>→</span></a></section>
+</div>
+@{ decimal maxRevenue = 1; if (Model.ChartData != null) { foreach (DataRow point in Model.ChartData.Rows) { var amount = System.Convert.ToDecimal(point["TongDoanhThu"]); if (amount > maxRevenue) { maxRevenue = amount; } } } }
+<section class="content-card chart-card"><div class="card-heading"><div><span class="section-kicker">BIẾN ĐỘNG DOANH THU</span><h2>Doanh thu theo ngày</h2></div><a class="text-link" href="@Url.Action("ThongKe", "BaoCao")">Xem báo cáo <span>→</span></a></div>
+    @if (Model.ChartData != null && Model.ChartData.Rows.Count > 0) { <div class="revenue-chart">@foreach (DataRow point in Model.ChartData.Rows) { var amount = System.Convert.ToDecimal(point["TongDoanhThu"]); var width = System.Math.Max(5, System.Math.Round(amount / maxRevenue * 100)); <div class="chart-row"><span class="chart-date">@System.Convert.ToDateTime(point["Ngay"]).ToString("dd/MM")</span><div class="chart-track"><div class="chart-bar" style="width:@(width)%"></div></div><span class="chart-value">@System.String.Format("{0:N0} ₫", amount)</span></div> }</div> }
+    else { <div class="empty-state compact-empty"><strong>Chưa có dữ liệu doanh thu theo ngày.</strong></div> }
+</section>

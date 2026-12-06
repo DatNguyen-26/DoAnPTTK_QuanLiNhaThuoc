@@ -10,7 +10,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
     {
         public ActionResult Index()
         {
-            return View();
+            return RedirectToAction("Index", "BaoCao");
         }
 
         public ActionResult About()

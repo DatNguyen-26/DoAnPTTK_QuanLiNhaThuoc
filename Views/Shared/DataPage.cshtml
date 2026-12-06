@@ -1,0 +1,31 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel
+@using System.Data
+@{
+    ViewBag.Title = Model.Title;
+}
+<div class="page-heading">
+    <div><div class="breadcrumb-line"><a href="@Url.Action("Index", "Home")">Trang chủ</a><span>/</span><span>@Model.Breadcrumb</span><span>/</span><strong>@Model.Title</strong></div><h1>@Model.Title</h1><p>@Model.Description</p></div>
+    <div class="heading-actions"><span class="live-pill"><i></i> Dữ liệu trực tiếp</span></div>
+</div>
+<section class="content-card">
+    <div class="table-toolbar"><div><h2>Danh sách</h2><span class="record-count">@(Model.Data == null ? 0 : Model.Data.Rows.Count) bản ghi</span></div><label class="table-search"><span>⌕</span><input type="search" placeholder="@(Model.SearchHint ?? "Lọc danh sách...")" data-table-search="data-list" /></label></div>
+    @if (Model.Data == null || Model.Data.Rows.Count == 0)
+    {
+        <div class="empty-state"><span class="empty-icon">▤</span><strong>@Model.EmptyMessage</strong><small>Dữ liệu này được tải từ cơ sở dữ liệu hiện tại.</small></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="data-table" id="data-list"><thead><tr>@foreach (DataColumn col in Model.Data.Columns) { <th>@col.ColumnName</th> }</tr></thead><tbody>
+        @foreach (DataRow row in Model.Data.Rows)
+        {
+            <tr>@foreach (DataColumn col in Model.Data.Columns) { var val = row[col]; <td>@(val == DBNull.Value ? "—" : val is System.DateTime ? ((System.DateTime)val).ToString("dd/MM/yyyy HH:mm") : val)</td> }</tr>
+        }
+        </tbody></table></div>
+        <div class="table-foot"><span>Hiển thị @Model.Data.Rows.Count dòng từ database</span><span class="table-foot-note">Lọc nhanh trong danh sách</span></div>
+    }
+</section>
+@section scripts {
+<script>
+    (function () { var input = document.querySelector('[data-table-search="data-list"]'); var table = document.getElementById('data-list'); if (!input || !table) return; input.addEventListener('input', function () { var term = this.value.toLocaleLowerCase('vi'); Array.prototype.forEach.call(table.tBodies[0].rows, function (row) { row.hidden = row.innerText.toLocaleLowerCase('vi').indexOf(term) < 0; }); }); }());
+</script>
+}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="9fa5fb0f0f69415490bb1613ac197d73" Name="Diagram1" ZoomLevel="52">
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ChiTietDonThuoc" Width="1.5" PointX="10.5" PointY="10" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ChiTietHoaDon" Width="1.5" PointX="8.25" PointY="18.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ChiTietKiemKe" Width="1.5" PointX="5.25" PointY="22.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ChiTietPhieuNhap" Width="1.5" PointX="8.25" PointY="14.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ChiTietPhieuTiepNhan" Width="1.5" PointX="8.25" PointY="10.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.DonThuoc" Width="1.5" PointX="5.25" PointY="10.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.HoaDon" Width="1.5" PointX="3" PointY="14.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.KhachHang" Width="1.5" PointX="0.75" PointY="10.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.LichSuDieuChinhTonKho" Width="1.5" PointX="5.25" PointY="18.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.LoThuoc" Width="1.5" PointX="3" PointY="26.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.NhaCungCap" Width="1.5" PointX="3.75" PointY="6.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.NhanVien" Width="1.5" PointX="0.75" PointY="14.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.PhieuKiemKe" Width="1.5" PointX="3" PointY="21.125" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.PhieuNhap" Width="1.5" PointX="6" PointY="13.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.PhieuTiepNhan" Width="1.5" PointX="3" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.sysdiagrams" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.TaiKhoan" Width="1.5" PointX="3" PointY="33.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.ThanhToan" Width="1.5" PointX="5.25" PointY="26.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.Thuoc" Width="1.5" PointX="6" PointY="4.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.v_TonKho" Width="1.5" PointX="2.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="QuanLyNhaThuocModel.v_ThuocCanTheoDoiHanSuDung" Width="1.5" PointX="4.75" PointY="0.75" IsExpanded="true" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTDT_DT" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTDT_Thuoc" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTHD_HD" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTHD_Thuoc" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTKK_KK" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTKK_Lo" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTPN_PN" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTPN_Thuoc" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTTN_TN" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_CTTN_Thuoc" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_DT_TN" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_HD_KH" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_HD_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_HD_TN" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_TT_HD" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_TN_KH" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_LSDK_KK" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_LSDK_Lo" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_LSDK_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_Lo_Thuoc" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_PN_NCC" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_KK_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_KK_NVDuyet" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_PN_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_TK_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_TN_NV" ManuallyRouted="false" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>
