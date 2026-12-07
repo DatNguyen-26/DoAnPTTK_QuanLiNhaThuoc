@@ -5,7 +5,7 @@ using System.Web;
 
 namespace DoAnPTTK_QuanLiNhaThuoc.Security
 {
-    public enum AppRole { None = 0, QuanLy, NhanVien, Kho }
+public enum AppRole { None = 0, QuanLy, NhanVien, Kho, DuocSi }
 
     public sealed class AppUser
     {
@@ -38,6 +38,11 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
             ctx.Session.Abandon();
         }
 
+        public static void ClearAuthentication(HttpContextBase ctx)
+        {
+            if (ctx != null && ctx.Session != null) ctx.Session.Remove(SessionKey);
+        }
+
         /// <summary>Bỏ dấu, bỏ khoảng trắng/ký tự lạ, chữ thường: "Nhân viên kho" -> "nhanvienkho".</summary>
         public static string Normalize(string s)
         {
@@ -55,8 +60,8 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
             {
                 case "quanly": return AppRole.QuanLy;
                 case "nhanvienkho": return AppRole.Kho;
-                case "nhanvienbanhang":
-                case "duocsi": return AppRole.NhanVien;   // dược sĩ làm tiếp nhận, đơn thuốc, bán hàng
+                case "nhanvienbanhang": return AppRole.NhanVien;
+                case "duocsi": return AppRole.DuocSi;
                 default: return AppRole.None;
             }
         }

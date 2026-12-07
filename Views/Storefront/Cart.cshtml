@@ -1,0 +1,14 @@
+@model System.Collections.Generic.IList<DoAnPTTK_QuanLiNhaThuoc.Models.StoreCartLine>
+@using System.Linq
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Giỏ hàng"; }
+<div class="store-section-head"><div><h2>Giỏ hàng của bạn</h2><p>Tồn kho và giá được kiểm tra lại trước khi đặt.</p></div></div>
+@if (Model.Count == 0)
+{ <div class="store-empty"><h2>Giỏ hàng đang trống</h2><p>Hãy xem danh sách sản phẩm tại nhà thuốc.</p><a class="store-button" href="@Url.Action("Index")">Xem sản phẩm</a></div> }
+else
+{
+    <section class="store-panel"><div style="overflow:auto"><table class="store-cart-table"><thead><tr><th>Sản phẩm</th><th>Tồn khả dụng</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr></thead><tbody>
+    @foreach (var line in Model)
+    { <tr><td><strong>@line.TenThuoc</strong><div class="store-product-sub">@line.HamLuong · @line.DonViTinh</div></td><td>@line.TonKhaDung</td><td>@line.DonGia.ToString("N0") đ</td><td><form action="@Url.Action("Update", "Storefront", new { id = line.MaThuoc })" method="post" style="display:flex;gap:5px">@Html.AntiForgeryToken()<input class="store-cart-qty" type="number" name="quantity" min="0" max="99" value="@line.SoLuong" /><button class="store-button-outline" type="submit">Cập nhật</button></form></td><td>@line.ThanhTien.ToString("N0") đ</td><td><form action="@Url.Action("Remove", "Storefront", new { id = line.MaThuoc })" method="post">@Html.AntiForgeryToken()<button class="store-link-button" type="submit">Xóa</button></form></td></tr> }
+    </tbody></table></div><div class="store-total">Tổng tạm tính: @Model.Sum(x => x.ThanhTien).ToString("N0") đ</div><div style="display:flex;justify-content:space-between;gap:12px"><a class="store-button-outline" href="@Url.Action("Index")">Tiếp tục xem sản phẩm</a><a class="store-button" href="@Url.Action("Checkout")">Tiến hành đặt hàng</a></div></section>
+    <div class="store-safety">Đơn hàng sẽ chờ nhà thuốc xác nhận. Giỏ hàng chưa giữ chỗ và chưa làm thay đổi tồn kho.</div>
+}

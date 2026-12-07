@@ -1,0 +1,38 @@
+@using DoAnPTTK_QuanLiNhaThuoc.Models
+@using DoAnPTTK_QuanLiNhaThuoc.Controllers
+@{ var customer = StoreAccountController.Get(Context); }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title · Dược Tâm An</title>
+    @Styles.Render("~/Content/css")
+    <link rel="stylesheet" href="@Url.Content("~/Content/Storefront.css")" />
+    @RenderSection("styles", required: false)
+</head>
+<body class="store-body">
+    <div class="store-topline"><div class="store-container">Dược sĩ đồng hành · Tìm hiểu thông tin và sử dụng thuốc an toàn</div></div>
+    <header class="store-header"><div class="store-container store-header-row">
+        <a class="store-brand" href="@Url.Action("Index", "Storefront")"><span class="store-brand-icon">✚</span><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a>
+        <form class="store-search" method="get" action="@Url.Action("Index", "Storefront")"><span>⌕</span><input type="search" name="q" value="@(Request.QueryString["q"])" placeholder="Tìm tên thuốc, hàm lượng..." aria-label="Tìm sản phẩm" /><button type="submit">Tìm kiếm</button></form>
+        <nav class="store-account-nav">
+            @if (customer == null)
+            { <a href="@Url.Action("Login", "Account")">Đăng nhập</a><a class="store-register" href="@Url.Action("Register", "Account")">Tạo tài khoản</a> }
+            else
+            { <a href="@Url.Action("Profile", "StoreAccount")">Tài khoản</a><a href="@Url.Action("Orders", "StoreAccount")">Đơn hàng</a><a href="@Url.Action("Index", "PrescriptionRequest")">Đơn thuốc</a><span class="store-greeting">Chào @customer.HoTen</span><form method="post" action="@Url.Action("Logout", "StoreAccount")">@Html.AntiForgeryToken()<button type="submit" class="store-link-button">Thoát</button></form> }
+            <a class="store-cart-link" href="@Url.Action("Cart", "Storefront")"><span>▣</span> Giỏ hàng <b>@(ViewBag.CartCount ?? 0)</b></a>
+        </nav>
+    </div>
+    <div class="store-menu"><div class="store-container"><a href="@Url.Action("Index", "Storefront")">Sản phẩm</a><a href="@Url.Action("Index", "Storefront", new { sort = "price_asc" })">Giá tốt</a><a href="@Url.Action("Index", "Storefront", new { manufacturer = "" })">Thuốc và chăm sóc sức khỏe</a><span>Thông tin sản phẩm theo dữ liệu nhà thuốc</span></div></div>
+    </header>
+    <main class="store-container store-main">
+        @if (TempData["StoreSuccess"] != null) { <div class="store-alert success">@TempData["StoreSuccess"]</div> }
+        @if (TempData["StoreError"] != null) { <div class="store-alert error">@TempData["StoreError"]</div> }
+        @RenderBody()
+    </main>
+    <footer class="store-footer"><div class="store-container store-footer-grid"><div><a class="store-brand" href="@Url.Action("Index", "Storefront")"><span class="store-brand-icon">✚</span><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a><p>Chăm sóc sức khỏe bằng thông tin rõ ràng và tư vấn có trách nhiệm.</p></div><div><strong>Hỗ trợ khách hàng</strong><a href="@Url.Action("Orders", "StoreAccount")">Theo dõi đơn hàng</a><a href="@Url.Action("Cart", "Storefront")">Giỏ hàng</a></div><div><strong>Thông tin</strong><small>Thông tin trên trang không thay thế tư vấn của bác sĩ hoặc dược sĩ.</small><small>Thông tin liên hệ nhà thuốc cần được cập nhật trước khi triển khai.</small></div></div><div class="store-copyright">© @DateTime.Now.Year Dược Tâm An</div></footer>
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

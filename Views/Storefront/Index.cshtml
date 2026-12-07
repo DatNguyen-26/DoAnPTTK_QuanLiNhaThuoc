@@ -1,0 +1,54 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.StoreProductListViewModel
+@using System.Data
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Nhà thuốc trực tuyến"; }
+<section class="store-hero"><div><h1>Chăm sóc sức khỏe<br />bắt đầu từ thông tin đúng</h1><p>Tra cứu sản phẩm đang kinh doanh, xem tồn khả dụng và đặt hàng không cần kê đơn. Thuốc kê đơn cần được dược sĩ kiểm tra trước khi bán.</p><a class="store-button" href="#san-pham">Khám phá sản phẩm</a></div><div class="store-hero-art" aria-hidden="true">✚</div></section>
+<div class="store-section-head"><div><h2 id="san-pham">Sản phẩm tại nhà thuốc</h2><p>Giá và số lượng lấy trực tiếp từ danh mục, lô thuốc hiện có.</p></div></div>
+@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+@if (ViewBag.Loi != null) { <div class="store-alert error" role="alert">@ViewBag.Loi</div> }
+<div class="store-shop-layout">
+    <form class="store-filter" method="get" action="@Url.Action("Index")">
+        <h2>Lọc sản phẩm</h2>
+        <div class="store-field"><label for="q">Tên thuốc</label><input id="q" name="q" value="@Model.Query" placeholder="Nhập tên thuốc" /></div>
+        <div class="store-field"><label for="manufacturer">Nhà sản xuất</label><select id="manufacturer" name="manufacturer"><option value="">Tất cả nhà sản xuất</option>@foreach (var name in Model.Manufacturers) { if (Model.Manufacturer == name) { <option value="@name" selected="selected">@name</option> } else { <option value="@name">@name</option> } }</select></div>
+        <div class="store-field"><label for="minPrice">Giá từ</label><input id="minPrice" name="minPrice" type="number" min="0" step="1000" value="@Model.MinPrice" placeholder="0 đ" /></div>
+        <div class="store-field"><label for="maxPrice">Đến</label><input id="maxPrice" name="maxPrice" type="number" min="0" step="1000" value="@Model.MaxPrice" placeholder="Không giới hạn" /></div>
+        <div class="store-field"><label for="sort">Sắp xếp</label><select id="sort" name="sort">
+            @foreach (var option in new[] { new { Value = "name_asc", Label = "Tên A–Z" }, new { Value = "name_desc", Label = "Tên Z–A" }, new { Value = "price_asc", Label = "Giá thấp trước" }, new { Value = "price_desc", Label = "Giá cao trước" } })
+            { if (Model.Sort == option.Value) { <option value="@option.Value" selected="selected">@option.Label</option> } else { <option value="@option.Value">@option.Label</option> } }
+        </select></div>
+        <button class="store-button-primary" type="submit">Áp dụng bộ lọc</button>
+    </form>
+    <div class="store-product-area">
+        <p class="store-results">Tìm thấy <strong>@Model.Total</strong> sản phẩm</p>
+        @if (Model.Products.Rows.Count == 0)
+        { <div class="store-empty"><h2>Chưa tìm thấy sản phẩm phù hợp</h2><p>Thử thay đổi từ khóa hoặc bộ lọc.</p></div> }
+        else
+        {
+            <div class="store-product-grid">
+            @foreach (DataRow p in Model.Products.Rows)
+            {
+                var id = Convert.ToString(p["MaThuoc"]); var rx = Convert.ToBoolean(p["LaThuocKeDon"]); var stock = Convert.ToInt32(p["TonKhaDung"]);
+                <article class="store-product-card">
+                    <a href="@Url.Action("Details", new { id })" class="store-product-image" aria-label="Xem @p["TenThuoc"]">✚<span>Ảnh sản phẩm chưa có</span></a>
+                    <a href="@Url.Action("Details", new { id })"><h3>@p["TenThuoc"]</h3></a>
+                    <div class="store-product-sub">@p["HamLuong"] · @p["DangBaoChe"]</div>
+                    <div class="store-price">@Convert.ToDecimal(p["DonGiaBan"]).ToString("N0") đ</div>
+                    <div class="store-stock @(stock <= 0 ? "out" : "")">@(stock <= 0 ? "Tạm hết hàng" : "Còn " + stock + " " + Convert.ToString(p["DonViTinh"]))</div>
+                    @if (rx) { <div class="store-product-sub">Cần dược sĩ kiểm tra</div> }
+                    <div class="store-product-actions"><a class="store-button-outline" href="@Url.Action("Details", new { id })">Chi tiết</a>
+                    @if (!rx && stock > 0) { <form action="@Url.Action("Add", "Storefront", new { id })" method="post" style="display:contents">@Html.AntiForgeryToken()<input type="hidden" name="quantity" value="1" /><button class="store-button" type="submit">Thêm giỏ</button></form> }
+                    else { <button class="store-button" type="button" disabled>@(rx ? "Thuốc kê đơn" : "Hết hàng")</button> }</div>
+                </article>
+            }
+            </div>
+            if (Model.PageCount > 1)
+            {
+                <nav class="store-pagination" aria-label="Phân trang">
+                    @if (Model.Page > 1) { <a href="@Url.Action("Index", new { q=Model.Query, manufacturer=Model.Manufacturer, minPrice=Model.MinPrice, maxPrice=Model.MaxPrice, sort=Model.Sort, page=Model.Page-1 })">← Trước</a> }
+                    <span>Trang @Model.Page / @Model.PageCount</span>
+                    @if (Model.Page < Model.PageCount) { <a href="@Url.Action("Index", new { q=Model.Query, manufacturer=Model.Manufacturer, minPrice=Model.MinPrice, maxPrice=Model.MaxPrice, sort=Model.Sort, page=Model.Page+1 })">Tiếp →</a> }
+                </nav>
+            }
+        }
+    </div>
+</div>

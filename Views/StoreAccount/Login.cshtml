@@ -1,0 +1,12 @@
+﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.StoreLoginViewModel
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Đăng nhập khách hàng"; }
+<section class="store-auth-card"><h1>Chào mừng bạn</h1><p>Đăng nhập để đặt hàng và theo dõi đơn của bạn.</p>@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+@using (Html.BeginForm("Login", "StoreAccount", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.ReturnUrl)
+    <div class="store-field"><label for="TenDangNhap">Tên đăng nhập</label>@Html.TextBoxFor(m => m.TenDangNhap, new { @class = "store-input", autocomplete = "username" })@Html.ValidationMessageFor(m => m.TenDangNhap, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="MatKhau">Mật khẩu</label>@Html.PasswordFor(m => m.MatKhau, new { @class = "store-input", autocomplete = "current-password" })@Html.ValidationMessageFor(m => m.MatKhau, "", new { @class = "store-validation" })</div>
+    <button class="store-button" type="submit">Đăng nhập</button>
+}
+<p class="mt-3">Chưa có tài khoản? <a href="@Url.Action("Register", new { returnUrl = Model.ReturnUrl })">Tạo tài khoản</a></p></section>

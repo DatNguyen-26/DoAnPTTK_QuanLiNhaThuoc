@@ -1,0 +1,12 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.StoreCheckoutViewModel
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Thông tin nhận hàng"; }
+<div class="store-section-head"><div><h2>Thông tin nhận hàng</h2><p>Nhà thuốc xác nhận tồn và hóa đơn trước khi thu tiền.</p></div></div>
+@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+<div class="store-two-col"><section class="store-panel"><h2>Người nhận</h2>
+@using (Html.BeginForm("Checkout", "Storefront", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div class="store-form-grid"><div class="store-field"><label for="TenNguoiNhan">Họ tên *</label>@Html.TextBoxFor(m => m.TenNguoiNhan, new { @class = "store-input" })@Html.ValidationMessageFor(m => m.TenNguoiNhan, "", new { @class = "store-validation" })</div><div class="store-field"><label for="SoDienThoai">Điện thoại *</label>@Html.TextBoxFor(m => m.SoDienThoai, new { @class = "store-input", type = "tel" })@Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "store-validation" })</div><div class="store-field wide"><label for="DiaChi">Địa chỉ nhận hàng *</label>@Html.TextBoxFor(m => m.DiaChi, new { @class = "store-input" })@Html.ValidationMessageFor(m => m.DiaChi, "", new { @class = "store-validation" })</div><div class="store-field wide"><label for="GhiChu">Ghi chú</label>@Html.TextAreaFor(m => m.GhiChu, new { @class = "store-input", rows = "3" })</div><div class="store-field wide"><label for="PhuongThucThanhToan">Phương thức thanh toán</label><select class="store-input" id="PhuongThucThanhToan" name="PhuongThucThanhToan"><option value="TienMat">Tiền mặt khi nhận hàng</option><option value="ChuyenKhoan" @(Model.PhuongThucThanhToan == "ChuyenKhoan" ? "selected" : "")>Chuyển khoản sau khi nhà thuốc xác nhận</option></select><small>Không có cổng thanh toán trực tuyến; đơn chưa được đánh dấu đã thanh toán.</small></div></div>
+    <button class="store-button" type="submit">Gửi đơn chờ xác nhận</button>
+}
+</section><aside class="store-panel"><h2>Tóm tắt đơn hàng</h2>@foreach (var line in Model.Lines) { <p><strong>@line.TenThuoc</strong><br /><span class="store-product-sub">@line.SoLuong × @line.DonGia.ToString("N0") đ</span></p> }<div class="store-total">@Model.TongTien.ToString("N0") đ</div><div class="store-safety">Đơn hàng không làm giảm tồn kho tại bước gửi đơn. Nhà thuốc sẽ kiểm tra thuốc, lô còn hạn và số lượng trước khi xác nhận.</div></aside></div>

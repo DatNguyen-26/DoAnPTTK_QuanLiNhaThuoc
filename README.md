@@ -1,4 +1,4 @@
-# Quản lý nhà thuốc Dược Tâm An · Nhóm 11
+﻿# Quản lý nhà thuốc Dược Tâm An · Nhóm 11
 
 Ứng dụng web quản lý nhà thuốc: tiếp nhận khách, đơn thuốc, bán hàng, thanh toán,
 kho (thuốc, lô, nhà cung cấp, nhập thuốc, kiểm kê, điều chỉnh tồn), báo cáo và phân quyền người dùng.
@@ -18,16 +18,16 @@ kho (thuốc, lô, nhà cung cấp, nhập thuốc, kiểm kê, điều chỉnh 
 3. Khôi phục NuGet packages nếu Visual Studio yêu cầu.
 4. Trong `Web.config`, sửa connection string tên `QuanLyNhaThuocEntities` cho đúng tên máy chủ SQL Server của bạn
    (giữ nguyên dạng chuỗi Entity Framework, ứng dụng tự lấy phần ProviderConnectionString).
-5. Nếu database đã được tạo từ phiên bản trước, sao lưu database rồi chạy migration `Database/Migrations/20261207_ThanhToanThuLai.sql`.
-   Migration này cho phép ghi nhận lần thanh toán thất bại rồi thử lại; không xóa dữ liệu. Không chạy lại `QuanLyNhaThuoc.sql` để cập nhật DB hiện có vì script đó DROP và tạo lại các bảng.
+5. File `QuanLyNhaThuoc.sql` là nguồn schema và dữ liệu duy nhất, gồm đúng 18 bảng nghiệp vụ gốc. Các chức năng bán hàng trực tuyến dùng lại `TaiKhoan`, `PhieuTiepNhan`, `ChiTietPhieuTiepNhan`, `DonThuoc` và `ChiTietDonThuoc`; không cần chạy migration hay tạo bảng bổ sung.
+   **Lưu ý:** script tạo lại cấu trúc và nạp dữ liệu mẫu, vì vậy chỉ chạy khi đã sao lưu và chấp nhận thay thế dữ liệu trong database đích.
 6. Chạy bằng IIS Express (F5).
-7. Lần đầu trên máy mới (chế độ debug, `debug="true"` trong `Web.config`): bấm "Đặt mật khẩu demo" ở trang đăng nhập.
-   Nút này chỉ đặt `Demo@123` cho các tài khoản chưa có mật khẩu thật, tài khoản đã có mật khẩu thì không bị ghi đè.
-   Khi chạy `debug="false"` nút bị ẩn và chức năng bị vô hiệu, nên phải đặt mật khẩu trước khi chuyển sang Release.
+
+Khách hàng và nhân viên đều đăng nhập tại `/Account/Login`. Khách chưa có tài khoản có thể đăng ký tại `/Account/Register` hoặc dùng liên kết đăng ký trên trang bán hàng.
+
 
 ## 3. Tài khoản demo
 
-Sau bước 6, mật khẩu của mọi tài khoản mẫu là `Demo@123`:
+Sau khi chạy script SQL, các tài khoản nhân viên mẫu có mật khẩu demo (đã lưu hash PBKDF2 trong bảng `TaiKhoan`). Thông tin đăng nhập cần được trao đổi riêng, không lưu trong tài liệu công khai.
 
 | Tên đăng nhập | Vai trò |
 |---|---|
@@ -53,13 +53,14 @@ Sau bước 6, mật khẩu của mọi tài khoản mẫu là `Demo@123`:
 ## 5. Phân quyền
 
 Vai trò trong DB (`NhanVien.VaiTro`) được ánh xạ như sau: `QuanLy` → Quản lý, `NhanVienKho` → Kho,
-`NhanVienBanHang` và `DuocSi` → Nhân viên. Mọi quy tắc nằm trong `Security/AccessPolicy.cs`.
+`NhanVienBanHang` → Nhân viên bán hàng, `DuocSi` → Dược sĩ. Mọi quy tắc nằm trong `Security/AccessPolicy.cs`.
 
 | Chức năng | Quản lý | Kho | Nhân viên (bán hàng, dược sĩ) |
 |---|---|---|---|
 | Dashboard | ✔ | ✔ | ✔ |
 | Báo cáo doanh thu | ✔ | | |
-| Khách hàng, tiếp nhận, đơn thuốc, bán thuốc, hóa đơn, thanh toán | ✔ | | ✔ |
+| Khách hàng, tiếp nhận, đơn thuốc, bán thuốc, hóa đơn, thanh toán, đơn online | ✔ | | ✔ |
+| Duyệt yêu cầu đơn thuốc trực tuyến | ✔ | | Dược sĩ |
 | Thuốc: xem danh sách | ✔ | ✔ | ✔ |
 | Thuốc: thêm, sửa, xóa, ngừng kinh doanh | ✔ | | |
 | Lô thuốc, nhà cung cấp, nhập thuốc, kiểm kê, điều chỉnh tồn | ✔ | ✔ | |
@@ -122,9 +123,7 @@ Nhập thuốc, kiểm kê và điều chỉnh tồn dùng `sp_XacNhanPhieuNhap`
 
 ## 9. Checklist trước khi bàn giao
 
-- [ ] Trước khi chuyển `debug="false"`: bấm "Đặt mật khẩu demo" ít nhất một lần để không còn tài khoản mang mật khẩu giả
-      (`DEMO_HASH_REPLACE_WITH_BCRYPT`). Nếu không, khi nút bị ẩn sẽ không ai đăng nhập được.
-- [ ] Nếu bản bàn giao dùng ngoài môi trường demo: đổi `Demo@123` của các tài khoản mẫu sang mật khẩu riêng
+- [ ] Nếu bản bàn giao dùng ngoài môi trường demo: đổi mật khẩu của các tài khoản mẫu sang mật khẩu riêng
       (Tài khoản → Đặt lại MK) hoặc xóa các tài khoản mẫu sau khi đã cấp tài khoản thật.
 - [ ] Sao lưu DB (file `.bak`) trước khi chạy lại `QuanLyNhaThuoc.sql`, vì script xóa toàn bộ dữ liệu cũ.
 - [ ] Kiểm tra connection string `QuanLyNhaThuocEntities` trỏ đúng máy chủ của môi trường triển khai.
@@ -137,3 +136,13 @@ Nhập thuốc, kiểm kê và điều chỉnh tồn dùng `sp_XacNhanPhieuNhap`
 - Giới hạn đăng nhập sai (5 lần trong 5 phút) lưu trong bộ nhớ ứng dụng, khởi động lại ứng dụng là mất.
 - Đơn giá thuốc tính theo đồng, số nguyên.
 - Vai trò chỉ được đọc lúc đăng nhập, nên người đang đăng nhập giữ quyền cũ cho tới khi đăng xuất.
+
+## 11. Website bán hàng trực tuyến
+
+- Trang chủ `/` mở khu vực khách hàng; `/Storefront` tra cứu thuốc đang kinh doanh, lọc theo tên, nhà sản xuất, khoảng giá, sắp xếp và phân trang. Tồn khả dụng chỉ tính lô đang bán, còn hạn, sau khi trừ số lượng đang nằm trong hóa đơn chờ thanh toán và đơn trực tuyến chờ xác nhận.
+- Khách có thể xem chi tiết, tạo tài khoản riêng, đăng nhập, sửa thông tin cá nhân/địa chỉ thường dùng, đổi mật khẩu, thêm thuốc không kê đơn vào giỏ, gửi đơn và xem lịch sử/trạng thái đơn. Tài khoản khách được lưu riêng trong `TaiKhoan` với liên kết khách hàng qua `MaKH`; tài khoản nhân viên dùng `MaNV`.
+- Khách có thể gửi tài liệu đơn thuốc cho sản phẩm kê đơn; chỉ nhận PDF/JPEG/PNG tối đa 5 MB. Dược sĩ hoặc quản lý xem/tải tài liệu trong khu vực được bảo vệ và có thể xác minh, từ chối hoặc yêu cầu bổ sung; hệ thống lưu người xử lý và lịch sử. Xác minh tài liệu không tự tạo đơn mua hoặc tự cho phép bán thuốc kê đơn.
+- Gửi đơn chỉ tạo trạng thái `ChoXacNhan`, lưu giá tại thời điểm đặt và lịch sử; không trừ tồn, không coi phương thức chuyển khoản là thanh toán thành công. Giỏ hàng là session trên trình duyệt và cần đặt lại nếu phiên hết hạn.
+- Nhân viên bán hàng/dược sĩ/quản lý dùng mục “Đơn trực tuyến” để xác nhận. Hệ thống tạo phiếu tiếp nhận và hóa đơn qua stored procedure hiện có; procedure áp dụng FEFO và từ chối nếu thiếu lô hợp lệ. Thanh toán vẫn do quy trình nhà thuốc ghi nhận. Chỉ được hoàn tất đơn sau khi hóa đơn đã thanh toán; hủy đơn đã thanh toán bị chặn.
+- Thuốc kê đơn bị chặn khỏi giỏ/checkout, kể cả sau khi tài liệu được xác minh; dược sĩ xử lý tiếp theo quy trình nhà thuốc hiện có. Cơ sở dữ liệu gốc không có danh mục sản phẩm, ảnh, thành phần chi tiết, xuất xứ hoặc hướng dẫn dùng được xác minh. Trang sản phẩm không tự bịa các thông tin này.
+- Bộ lọc hiện hỗ trợ nhà sản xuất và giá; ảnh dùng placeholder vì dữ liệu chưa có. Chưa có cổng thanh toán trực tuyến, theo dõi vận chuyển, nhiều địa chỉ lưu trữ hoặc email/SMS thông báo. Tệp đơn thuốc được kiểm tra định dạng/kích thước, chưa quét mã độc; cần triển khai quét trước khi dùng công khai.

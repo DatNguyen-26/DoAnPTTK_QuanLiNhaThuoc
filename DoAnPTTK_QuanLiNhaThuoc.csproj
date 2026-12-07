@@ -127,6 +127,11 @@
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\StoreAccountController.cs" />
+    <Compile Include="Controllers\StorefrontController.cs" />
+    <Compile Include="Controllers\OnlineOrdersController.cs" />
+    <Compile Include="Controllers\PrescriptionRequestController.cs" />
+    <Compile Include="Controllers\PrescriptionReviewController.cs" />
     <Compile Include="Controllers\DanhMucControllerBase.cs" />
     <Compile Include="Controllers\DieuChinhController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
@@ -169,6 +174,7 @@
     </Compile>
     <Compile Include="Models\DanhMucViewModels.cs" />
     <Compile Include="Models\BanHangViewModels.cs" />
+    <Compile Include="Models\StorefrontViewModels.cs" />
     <Compile Include="Models\DonThuoc.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
@@ -271,6 +277,7 @@
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />
+    <Content Include="Content\Storefront.css" />
     <Content Include="Models\Model1.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <LastGenOutput>Model1.Context.cs</LastGenOutput>
@@ -316,6 +323,7 @@
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Shared\_StoreLayout.cshtml" />
     <Content Include="Views\Shared\DataPage.cshtml" />
     <Content Include="Views\BaoCao\Index.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
@@ -361,7 +369,23 @@
     <Content Include="Views\ThanhToan\Index.cshtml" />
     <Content Include="Views\ThanhToan\Create.cshtml" />
     <Content Include="Views\BaoCao\ThongKe.cshtml" />
-    <Content Include="Database\Migrations\20261207_ThanhToanThuLai.sql" />
+    <Content Include="Views\Storefront\Index.cshtml" />
+    <Content Include="Views\Storefront\Details.cshtml" />
+    <Content Include="Views\Storefront\Cart.cshtml" />
+    <Content Include="Views\Storefront\Checkout.cshtml" />
+    <Content Include="Views\StoreAccount\Register.cshtml" />
+    <Content Include="Views\StoreAccount\Login.cshtml" />
+    <Content Include="Views\StoreAccount\Orders.cshtml" />
+    <Content Include="Views\StoreAccount\Order.cshtml" />
+    <Content Include="Views\StoreAccount\Profile.cshtml" />
+    <Content Include="Views\StoreAccount\ChangePassword.cshtml" />
+    <Content Include="Views\PrescriptionRequest\Create.cshtml" />
+    <Content Include="Views\PrescriptionRequest\Index.cshtml" />
+    <Content Include="Views\PrescriptionRequest\Details.cshtml" />
+    <Content Include="Views\PrescriptionReview\Index.cshtml" />
+    <Content Include="Views\PrescriptionReview\Details.cshtml" />
+    <Content Include="Views\OnlineOrders\Index.cshtml" />
+    <Content Include="Views\OnlineOrders\Details.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

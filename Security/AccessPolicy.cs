@@ -5,9 +5,10 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
 {
     public static class AccessPolicy
     {
-        private static readonly AppRole[] All = { AppRole.QuanLy, AppRole.NhanVien, AppRole.Kho };
+        private static readonly AppRole[] All = { AppRole.QuanLy, AppRole.NhanVien, AppRole.Kho, AppRole.DuocSi };
         private static readonly AppRole[] Manager = { AppRole.QuanLy };
-        private static readonly AppRole[] Sales = { AppRole.QuanLy, AppRole.NhanVien };
+        private static readonly AppRole[] Sales = { AppRole.QuanLy, AppRole.NhanVien, AppRole.DuocSi };
+        private static readonly AppRole[] Pharmacists = { AppRole.QuanLy, AppRole.DuocSi };
         private static readonly AppRole[] Stock = { AppRole.QuanLy, AppRole.Kho };
 
         // Thứ tự xét: "controller:id" -> "controller/action" -> "controller".
@@ -21,6 +22,8 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
             // Bán hàng (phần của Đạt)
             { "khachhang", Sales }, { "tiepnhan", Sales }, { "donthuoc", Sales },
             { "banthuoc", Sales }, { "hoadon", Sales }, { "thanhtoan", Sales },
+            { "onlineorders", Sales },
+            { "prescriptionreview", Pharmacists },
 
             // Danh mục & kho (phần của Đăng)
             { "thuoc/index", All },                  // ai cũng được tra cứu thuốc

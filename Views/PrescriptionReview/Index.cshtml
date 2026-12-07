@@ -1,0 +1,11 @@
+@model System.Data.DataTable
+@using System.Data
+@{ ViewBag.Title = "Duyệt đơn thuốc trực tuyến"; }
+<div class="page-heading"><div><div class="breadcrumb-line"><a href="@Url.Action("Index", "BaoCao")">Quản trị</a> / <strong>Dược sĩ</strong></div><h1>Yêu cầu kiểm tra đơn thuốc</h1><p>Tài liệu chỉ hiển thị trong khu vực nhân viên được phân quyền.</p></div></div>
+@Html.Partial("~/Views/Shared/_Alerts.cshtml")
+<form method="get" action="@Url.Action("Index")" class="content-card p-3 mb-3" style="display:flex;gap:10px"><select class="form-select" name="status" style="max-width:220px"><option value="">Tất cả</option>@foreach (var option in new[] { new { Value = "ChoXacMinh", Label = "Chờ dược sĩ" }, new { Value = "CanBoSung", Label = "Cần bổ sung" }, new { Value = "DaXacMinh", Label = "Đã xác minh" }, new { Value = "TuChoi", Label = "Từ chối" } }) { if ((string)ViewBag.Status == option.Value) { <option value="@option.Value" selected="selected">@option.Label</option> } else { <option value="@option.Value">@option.Label</option> } }</select><button class="btn btn-success">Lọc</button></form>
+<section class="content-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>Mã yêu cầu</th><th>Ngày gửi</th><th>Khách hàng</th><th>Thuốc</th><th>Người kê</th><th>Số lượng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+@if (Model.Rows.Count == 0) { <tr><td colspan="8">Chưa có yêu cầu đơn thuốc.</td></tr> }
+@foreach (DataRow r in Model.Rows) { <tr><td>@r["MaYeuCau"]</td><td>@Convert.ToDateTime(r["NgayGui"]).ToString("dd/MM/yyyy HH:mm")</td><td>@r["TenKH"]</td><td>@r["TenThuoc"]</td><td>@r["BacSiKeDon"]</td><td>@r["SoLuong"]</td><td>@RequestStatus(Convert.ToString(r["TrangThai"]))</td><td><a href="@Url.Action("Details", new { id = r["MaYeuCau"] })">Kiểm tra</a></td></tr> }
+</tbody></table></div></section>
+@functions { string RequestStatus(string value) { switch(value) { case "ChoXacMinh": return "Chờ dược sĩ"; case "CanBoSung": return "Cần bổ sung"; case "DaXacMinh": return "Đã xác minh"; default: return "Từ chối"; } } }

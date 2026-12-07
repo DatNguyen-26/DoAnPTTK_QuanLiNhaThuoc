@@ -52,6 +52,8 @@
         <AssociationConnector Association="QuanLyNhaThuocModel.FK_PN_NV" ManuallyRouted="false" />
         <AssociationConnector Association="QuanLyNhaThuocModel.FK_TK_NV" ManuallyRouted="false" />
         <AssociationConnector Association="QuanLyNhaThuocModel.FK_TN_NV" ManuallyRouted="false" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_DT_NV" />
+        <AssociationConnector Association="QuanLyNhaThuocModel.FK_TK_KH" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

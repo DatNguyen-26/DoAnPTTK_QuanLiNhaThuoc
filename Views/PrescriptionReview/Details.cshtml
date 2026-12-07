@@ -1,0 +1,17 @@
+@model System.Data.DataRow
+@using System.Data
+@{ ViewBag.Title = "Kiểm tra đơn thuốc"; var status = Convert.ToString(Model["TrangThai"]); }
+<div class="page-heading"><div><div class="breadcrumb-line"><a href="@Url.Action("Index")">Yêu cầu đơn thuốc</a> / <strong>@Model["MaYeuCau"]</strong></div><h1>Đơn thuốc cần kiểm tra</h1><p>@Model["TenKH"] · @Model["SoDienThoai"]</p></div></div>
+@Html.Partial("~/Views/Shared/_Alerts.cshtml")
+<section class="content-card p-4"><div class="row"><div class="col-md-6"><h2>Thông tin yêu cầu</h2><p><strong>Thuốc:</strong> @Model["TenThuoc"] · @Model["HamLuong"]</p><p><strong>Số lượng:</strong> @Model["SoLuong"]</p><p><strong>Số đơn:</strong> @Model["SoDonThuoc"] · <strong>Ngày kê:</strong> @Convert.ToDateTime(Model["NgayKeDon"]).ToString("dd/MM/yyyy")</p><p><strong>Người kê đơn:</strong> @Model["BacSiKeDon"]</p><p><strong>Cơ sở khám:</strong> @Model["CoSoKham"]</p><p><strong>Thông tin khách gửi:</strong><br />@Model["NoiDungBoSung"]</p></div><div class="col-md-6"><h2>Tài liệu</h2><p>@Model["TenTep"] (@Model["LoaiTep"])</p><a class="btn btn-outline-primary" href="@Url.Action("Download", new { id = Model["MaYeuCau"] })">Tải tài liệu (đính kèm)</a><div class="alert alert-warning mt-3">Chỉ xác minh theo quy trình chuyên môn của nhà thuốc. Không xác minh tự động bằng dữ liệu biểu mẫu.</div></div></div>
+<h2 class="mt-4">Lịch sử</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>Thời gian</th><th>Trạng thái</th><th>Ghi chú</th><th>Nhân viên</th></tr></thead><tbody>@foreach (DataRow item in ((DataTable)ViewBag.History).Rows) { <tr><td>@Convert.ToDateTime(item["ThoiGian"]).ToString("dd/MM/yyyy HH:mm")</td><td>@RequestStatus(Convert.ToString(item["TrangThai"]))</td><td>@item["GhiChu"]</td><td>@item["HoTen"]</td></tr> }</tbody></table></div>
+@if (status == "ChoXacMinh" || status == "CanBoSung")
+{
+    <h2 class="mt-4">Kết quả kiểm tra</h2>
+    <form action="@Url.Action("Review")" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model["MaYeuCau"]" />
+        <div class="store-field"><label for="reason">Ghi chú cho khách (bắt buộc khi cần bổ sung/từ chối)</label><textarea class="form-control" name="reason" id="reason" maxlength="500"></textarea></div>
+        <div class="d-flex flex-wrap gap-2"><button class="btn btn-success" name="decision" value="DaXacMinh" onclick="return confirm('Xác minh tài liệu theo quy trình chuyên môn?')">Đã xác minh</button><button class="btn btn-outline-primary" name="decision" value="CanBoSung">Yêu cầu bổ sung</button><button class="btn btn-outline-danger" name="decision" value="TuChoi" onclick="return confirm('Từ chối yêu cầu này?')">Từ chối</button></div>
+    </form>
+}
+<a class="btn btn-outline-secondary mt-3" href="@Url.Action("Index")">Quay lại</a></section>
+@functions { string RequestStatus(string value) { switch(value) { case "ChoXacMinh": return "Chờ dược sĩ"; case "CanBoSung": return "Cần bổ sung"; case "DaXacMinh": return "Đã xác minh"; case "TuChoi": return "Từ chối"; default: return value; } } }

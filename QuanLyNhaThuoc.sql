@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    QUAN LY NHA THUOC - DATABASE - SQL SERVER
    Chay bang SQL Server Management Studio (SSMS).
    MatKhauHash trong du lieu mau chi la chuoi placeholder.
@@ -20,6 +20,12 @@ DROP PROCEDURE IF EXISTS dbo.sp_XacNhanPhieuNhap;
 GO
 DROP TYPE IF EXISTS dbo.TVP_ChiTietTiepNhan;
 GO
+DROP TABLE IF EXISTS dbo.LichSuYeuCauDonThuoc;
+DROP TABLE IF EXISTS dbo.YeuCauDonThuocTrucTuyen;
+DROP TABLE IF EXISTS dbo.LichSuDonHangOnline;
+DROP TABLE IF EXISTS dbo.ChiTietDonHangOnline;
+DROP TABLE IF EXISTS dbo.DonHangOnline;
+DROP TABLE IF EXISTS dbo.TaiKhoanKhachHang;
 DROP TABLE IF EXISTS dbo.LichSuDieuChinhTonKho;
 DROP TABLE IF EXISTS dbo.ChiTietKiemKe;
 DROP TABLE IF EXISTS dbo.PhieuKiemKe;
@@ -33,8 +39,8 @@ DROP TABLE IF EXISTS dbo.PhieuTiepNhan;
 DROP TABLE IF EXISTS dbo.ChiTietPhieuNhap;
 DROP TABLE IF EXISTS dbo.PhieuNhap;
 DROP TABLE IF EXISTS dbo.LoThuoc;
-DROP TABLE IF EXISTS dbo.KhachHang;
 DROP TABLE IF EXISTS dbo.TaiKhoan;
+DROP TABLE IF EXISTS dbo.KhachHang;
 DROP TABLE IF EXISTS dbo.NhanVien;
 DROP TABLE IF EXISTS dbo.Thuoc;
 DROP TABLE IF EXISTS dbo.NhaCungCap;
@@ -65,15 +71,20 @@ CREATE TABLE dbo.NhanVien(
 
 CREATE TABLE dbo.TaiKhoan(
  MaTaiKhoan VARCHAR(20) PRIMARY KEY, TenDangNhap VARCHAR(100) NOT NULL UNIQUE,
- MatKhauHash NVARCHAR(255) NOT NULL, MaNV VARCHAR(20) NOT NULL UNIQUE,
+ MatKhauHash NVARCHAR(255) NOT NULL, MaNV VARCHAR(20) NULL, MaKH VARCHAR(20) NULL, Email NVARCHAR(254) NULL,
  TrangThai NVARCHAR(20) NOT NULL DEFAULT N'HoatDong',
  NgayTao DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
  CONSTRAINT FK_TK_NV FOREIGN KEY(MaNV) REFERENCES dbo.NhanVien(MaNV),
+ CONSTRAINT CK_TK_ChuSoHuu CHECK((MaNV IS NOT NULL AND MaKH IS NULL) OR (MaNV IS NULL AND MaKH IS NOT NULL)),
  CONSTRAINT CK_TK_TT CHECK(TrangThai IN(N'HoatDong',N'Khoa')));
 
 CREATE TABLE dbo.KhachHang(
  MaKH VARCHAR(20) PRIMARY KEY, TenKH NVARCHAR(150) NOT NULL,
  SoDienThoai VARCHAR(20), DiaChi NVARCHAR(300));
+ALTER TABLE dbo.TaiKhoan ADD CONSTRAINT FK_TK_KH FOREIGN KEY(MaKH) REFERENCES dbo.KhachHang(MaKH);
+CREATE UNIQUE INDEX UX_TK_MaNV ON dbo.TaiKhoan(MaNV) WHERE MaNV IS NOT NULL;
+CREATE UNIQUE INDEX UX_TK_MaKH ON dbo.TaiKhoan(MaKH) WHERE MaKH IS NOT NULL;
+CREATE UNIQUE INDEX UX_TK_Email ON dbo.TaiKhoan(Email) WHERE Email IS NOT NULL;
 
 CREATE TABLE dbo.LoThuoc(
  MaLo VARCHAR(20) PRIMARY KEY, SoLo VARCHAR(50) NOT NULL,
@@ -110,14 +121,16 @@ CREATE TABLE dbo.ChiTietPhieuNhap(
 CREATE TABLE dbo.PhieuTiepNhan(
  MaPhieuTiepNhan VARCHAR(20) PRIMARY KEY, NgayTiepNhan DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
  NoiDungYeuCau NVARCHAR(1000), TrangThai NVARCHAR(30) NOT NULL DEFAULT N'DangTiepNhan',
- MaKH VARCHAR(20), MaNV VARCHAR(20) NOT NULL, GhiChu NVARCHAR(500),
+ MaKH VARCHAR(20), MaNV VARCHAR(20) NULL, GhiChu NVARCHAR(1000),
+ TenNguoiNhan NVARCHAR(150), SoDienThoaiNhan VARCHAR(20), DiaChiNhan NVARCHAR(500),
+ PhuongThucThanhToan NVARCHAR(30), LaDonTrucTuyen BIT NOT NULL DEFAULT 0,
  CONSTRAINT FK_TN_KH FOREIGN KEY(MaKH) REFERENCES dbo.KhachHang(MaKH),
  CONSTRAINT FK_TN_NV FOREIGN KEY(MaNV) REFERENCES dbo.NhanVien(MaNV),
- CONSTRAINT CK_TN_TT CHECK(TrangThai IN(N'DangTiepNhan',N'DaXacNhan',N'DaLapHoaDon',N'DaHuy')));
+ CONSTRAINT CK_TN_TT CHECK(TrangThai IN(N'DangTiepNhan',N'ChoXacNhan',N'DaXacNhan',N'DaLapHoaDon',N'DangXuLy',N'DaHoanThanh',N'DaHuy')));
 
 CREATE TABLE dbo.ChiTietPhieuTiepNhan(
  MaCTTiepNhan VARCHAR(20) PRIMARY KEY, MaPhieuTiepNhan VARCHAR(20) NOT NULL,
- MaThuoc VARCHAR(20) NOT NULL, SoLuongYeuCau INT NOT NULL, GhiChu NVARCHAR(300),
+ MaThuoc VARCHAR(20) NOT NULL, SoLuongYeuCau INT NOT NULL, GhiChu NVARCHAR(300), DonGiaLucDat DECIMAL(18,2) NULL,
  CONSTRAINT FK_CTTN_TN FOREIGN KEY(MaPhieuTiepNhan) REFERENCES dbo.PhieuTiepNhan(MaPhieuTiepNhan),
  CONSTRAINT FK_CTTN_Thuoc FOREIGN KEY(MaThuoc) REFERENCES dbo.Thuoc(MaThuoc),
  CONSTRAINT UQ_CTTN_TN_Thuoc UNIQUE(MaPhieuTiepNhan,MaThuoc),
@@ -126,8 +139,13 @@ CREATE TABLE dbo.ChiTietPhieuTiepNhan(
 CREATE TABLE dbo.DonThuoc(
  MaDonThuoc VARCHAR(20) PRIMARY KEY, SoDonThuoc NVARCHAR(100), NgayKeDon DATE,
  BacSiKeDon NVARCHAR(150), CoSoKham NVARCHAR(200),
- MaPhieuTiepNhan VARCHAR(20) NOT NULL UNIQUE, GhiChu NVARCHAR(500),
- CONSTRAINT FK_DT_TN FOREIGN KEY(MaPhieuTiepNhan) REFERENCES dbo.PhieuTiepNhan(MaPhieuTiepNhan));
+ MaPhieuTiepNhan VARCHAR(20) NOT NULL UNIQUE, GhiChu NVARCHAR(1000),
+ TepDonThuoc VARBINARY(MAX), TenTep NVARCHAR(255), LoaiTep VARCHAR(50),
+ TrangThai NVARCHAR(30) NOT NULL DEFAULT N'DaXacMinh', LyDoXuLy NVARCHAR(500),
+ MaNVXuLy VARCHAR(20), NgayGui DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(), NgayXuLy DATETIME2(0),
+ CONSTRAINT FK_DT_TN FOREIGN KEY(MaPhieuTiepNhan) REFERENCES dbo.PhieuTiepNhan(MaPhieuTiepNhan),
+ CONSTRAINT FK_DT_NV FOREIGN KEY(MaNVXuLy) REFERENCES dbo.NhanVien(MaNV),
+ CONSTRAINT CK_DT_TT CHECK(TrangThai IN(N'ChoXacMinh',N'CanBoSung',N'DaXacMinh',N'TuChoi')));
 
 CREATE TABLE dbo.ChiTietDonThuoc(
  MaCTDonThuoc VARCHAR(20) PRIMARY KEY, MaDonThuoc VARCHAR(20) NOT NULL,
@@ -232,10 +250,10 @@ INSERT dbo.NhanVien VALUES
 ('NV003',N'Lê Thị Ngọc','0901000003',N'NhanVienBanHang',N'DangLam'),
 ('NV004',N'Phạm Hoàng Nam','0901000004',N'DuocSi',N'DangLam');
 INSERT dbo.TaiKhoan(MaTaiKhoan,TenDangNhap,MatKhauHash,MaNV) VALUES
-('TK001','admin',N'DEMO_HASH_REPLACE_WITH_BCRYPT','NV001'),
-('TK002','kho01',N'DEMO_HASH_REPLACE_WITH_BCRYPT','NV002'),
-('TK003','banhang01',N'DEMO_HASH_REPLACE_WITH_BCRYPT','NV003'),
-('TK004','duocsi01',N'DEMO_HASH_REPLACE_WITH_BCRYPT','NV004');
+('TK001','admin',N'PBKDF2$100000$gv+vwZ7Al3aK7LydsKC4KA==$f79slxkS9CXeiCPMT42+WWz1rITWp9Kb/XZwQ+/w5lg=','NV001'),
+('TK002','kho01',N'PBKDF2$100000$amEycCx3XtHz3SrYeDYXkw==$11c946w7BWfvsPXzOYZP59vgyXdvjL+Kz3HhOKPpFYc=','NV002'),
+('TK003','banhang01',N'PBKDF2$100000$snpaJmeOp5qfN31Jfm1zIg==$F51014t6r/sZbm+5SJtK9nAugI+NMjizD1GshxcEooU=','NV003'),
+('TK004','duocsi01',N'PBKDF2$100000$DbfSUn9ccn7f8lQSXYxftA==$X63Lw6HHoniXRrmRz8/ScS6meCMun7p/XhWgb8k3Lf4=','NV004');
 INSERT dbo.KhachHang VALUES
 ('KH001',N'Nguyễn Thị Lan','0912000001',N'Quận 1, TP.HCM'),
 ('KH002',N'Trần Văn Minh','0912000002',N'Quận 3, TP.HCM'),
@@ -271,15 +289,15 @@ INSERT dbo.PhieuTiepNhan(MaPhieuTiepNhan,NgayTiepNhan,NoiDungYeuCau,TrangThai,Ma
 ('TN002','2026-11-02 09:15',N'Khách cung cấp đơn thuốc',N'DaLapHoaDon','KH002','NV004',N'Có đơn thuốc'),
 ('TN003','2026-11-03 10:00',N'Khách cần vitamin và nước muối sinh lý',N'DaXacNhan','KH003','NV003',N'Đã xác nhận danh sách thuốc'),
 ('TN004','2026-12-05 14:00',N'Khách hỏi mua thuốc',N'DangTiepNhan','KH004','NV003',N'Dữ liệu mẫu để thử tiếp nhận');
-INSERT dbo.ChiTietPhieuTiepNhan VALUES
+INSERT dbo.ChiTietPhieuTiepNhan(MaCTTiepNhan,MaPhieuTiepNhan,MaThuoc,SoLuongYeuCau,GhiChu) VALUES
 ('CTTN001','TN001','THUOC001',10,N'Paracetamol'),
 ('CTTN002','TN002','THUOC002',10,N'Theo đơn thuốc'),
 ('CTTN003','TN002','THUOC005',10,N'Theo đơn thuốc'),
 ('CTTN004','TN003','THUOC003',20,N'Vitamin C'),
 ('CTTN005','TN003','THUOC006',2,N'Nước muối sinh lý'),
 ('CTTN006','TN004','THUOC004',5,N'Đang tiếp nhận');
-INSERT dbo.DonThuoc VALUES
-('DT001',N'DT-2026-001','2026-10-31',N'BS. Nguyễn Văn A',N'Phòng khám đa khoa A','TN002',N'Đơn thuốc mẫu');
+INSERT dbo.DonThuoc(MaDonThuoc,SoDonThuoc,NgayKeDon,BacSiKeDon,CoSoKham,MaPhieuTiepNhan,GhiChu,TrangThai) VALUES
+('DT001',N'DT-2026-001','2026-10-31',N'BS. Nguyễn Văn A',N'Phòng khám đa khoa A','TN002',N'Đơn thuốc mẫu',N'DaXacMinh');
 INSERT dbo.ChiTietDonThuoc VALUES
 ('CTDT001','DT001','THUOC002',N'500mg',10,N'1 viên/lần',N'Theo chỉ định',N'5 ngày',N'Sử dụng theo đơn'),
 ('CTDT002','DT001','THUOC005',N'20mg',10,N'1 viên/lần',N'1 lần/ngày',N'10 ngày',N'Sử dụng theo đơn');
@@ -442,11 +460,8 @@ BEGIN
   IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc
    WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.LaThuocKeDon=1 AND NOT EXISTS(
     SELECT 1 FROM dbo.DonThuoc d JOIN dbo.ChiTietDonThuoc dd ON dd.MaDonThuoc=d.MaDonThuoc
-    WHERE d.MaPhieuTiepNhan=@MaPhieuTiepNhan AND dd.MaThuoc=c.MaThuoc AND dd.SoLuong>=c.SoLuongYeuCau))
+    WHERE d.MaPhieuTiepNhan=@MaPhieuTiepNhan AND dd.MaThuoc=c.MaThuoc))
    THROW 51503,N'Có thuốc kê đơn nhưng chưa có thông tin đơn thuốc tương ứng.',1;
-  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t WITH(UPDLOCK,HOLDLOCK) ON t.MaThuoc=c.MaThuoc
-   WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.TrangThai<>N'DangKinhDoanh')
-   THROW 51505,N'Thuốc đã ngừng kinh doanh, không thể lập hóa đơn.',1;
   SET @MaHoaDon=CONCAT('HD',RIGHT(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''),18));
   INSERT dbo.HoaDon(MaHoaDon,TongTien,TrangThai,MaKH,MaNV,MaPhieuTiepNhan)
   SELECT @MaHoaDon,0,N'ChoThanhToan',MaKH,@MaNV,MaPhieuTiepNhan FROM dbo.PhieuTiepNhan WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan;
@@ -483,7 +498,7 @@ GO
 
 /* SP 7: Xac nhan thanh toan, chi tru ton khi thanh toan thanh cong */
 CREATE OR ALTER PROCEDURE dbo.sp_XacNhanThanhToan
- @MaHoaDon VARCHAR(20), @MaThanhToan VARCHAR(20), @PhuongThuc NVARCHAR(30), @SoTien DECIMAL(18,2), @ThanhCong BIT=1
+ @MaHoaDon VARCHAR(20), @MaThanhToan VARCHAR(20), @PhuongThuc NVARCHAR(30), @SoTien DECIMAL(18,2)
 AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -495,15 +510,6 @@ BEGIN
   IF @TrangThai<>N'ChoThanhToan' THROW 51602,N'Hóa đơn không ở trạng thái chờ thanh toán.',1;
   IF @PhuongThuc NOT IN(N'TienMat',N'ChuyenKhoan') THROW 51603,N'Phương thức thanh toán không hợp lệ.',1;
   IF @SoTien<>@TongTien THROW 51604,N'Số tiền thanh toán phải đúng bằng tổng tiền hóa đơn.',1;
-  IF @ThanhCong=0
-  BEGIN
-   INSERT dbo.ThanhToan(MaThanhToan,PhuongThuc,SoTien,TrangThai,MaHoaDon)
-   VALUES(@MaThanhToan,@PhuongThuc,@SoTien,N'ThatBai',@MaHoaDon);
-   COMMIT; SELECT N'Thanh toán thất bại đã được ghi nhận; tồn kho không thay đổi.' ThongBao; RETURN;
-  END;
-  IF EXISTS(SELECT 1 FROM dbo.ChiTietHoaDon c JOIN dbo.Thuoc t WITH(UPDLOCK,HOLDLOCK) ON t.MaThuoc=c.MaThuoc
-   WHERE c.MaHoaDon=@MaHoaDon AND t.TrangThai<>N'DangKinhDoanh')
-   THROW 51606,N'Thuốc đã ngừng kinh doanh, không thể xác nhận thanh toán.',1;
   IF EXISTS(SELECT 1 FROM(SELECT MaLo,SUM(SoLuong) SL FROM dbo.ChiTietHoaDon WHERE MaHoaDon=@MaHoaDon GROUP BY MaLo)x
    JOIN dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK) ON l.MaLo=x.MaLo
    WHERE l.SoLuongTon<x.SL OR l.TrangThai<>N'DangBan' OR l.HanSuDung<=CAST(GETDATE() AS DATE))

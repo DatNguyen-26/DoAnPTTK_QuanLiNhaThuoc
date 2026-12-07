@@ -25,9 +25,64 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         }
 
         [AllowAnonymous]
+        public ActionResult Register(string returnUrl)
+        {
+            if (CurrentUser.Get(HttpContext) != null) return RedirectToAction("Index", "BaoCao");
+            if (StoreAccountController.Get(HttpContext) != null) return RedirectToAction("Index", "Storefront");
+            ViewBag.ReturnUrl = returnUrl;
+            return View("~/Views/StoreAccount/Register.cshtml", new StoreRegisterViewModel());
+        }
+
+        [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+        public ActionResult Register(StoreRegisterViewModel model, string returnUrl)
+        {
+            ViewBag.ReturnUrl = returnUrl;
+            if (CurrentUser.Get(HttpContext) != null) return RedirectToAction("Index", "BaoCao");
+            if (StoreAccountController.Get(HttpContext) != null) return RedirectToAction("Index", "Storefront");
+            if (!ModelState.IsValid) return View("~/Views/StoreAccount/Register.cshtml", model);
+
+            try
+            {
+                var customer = _db.InTransaction((connection, tx) =>
+                {
+                    if (Convert.ToInt32(SqlHelper.Scalar(connection, tx,
+                        "SELECT COUNT(*) FROM dbo.TaiKhoan WITH(UPDLOCK,HOLDLOCK) WHERE Email=@email OR TenDangNhap=@username",
+                        new SqlParameter("@email", SqlDbType.NVarChar, 254) { Value = model.Email.Trim() },
+                        new SqlParameter("@username", SqlDbType.NVarChar, 100) { Value = model.TenDangNhap.Trim() })) > 0)
+                        throw new InvalidOperationException("Email hoặc tên đăng nhập đã được sử dụng.");
+
+                    var customerId = SqlWriteRepository.NextCode(connection, tx, "KhachHang", "MaKH", "KH");
+                    var accountId = SqlWriteRepository.NextCode(connection, tx, "TaiKhoan", "MaTaiKhoan", "TK");
+                    SqlHelper.Exec(connection, tx,
+                        "INSERT dbo.KhachHang(MaKH,TenKH,SoDienThoai) VALUES(@id,@name,@phone); " +
+                        "INSERT dbo.TaiKhoan(MaTaiKhoan,MaKH,Email,TenDangNhap,MatKhauHash,TrangThai) VALUES(@account,@id,@email,@username,@hash,N'HoatDong')",
+                        new SqlParameter("@id", SqlDbType.VarChar, 20) { Value = customerId },
+                        new SqlParameter("@account", SqlDbType.VarChar, 20) { Value = accountId },
+                        new SqlParameter("@name", SqlDbType.NVarChar, 150) { Value = model.HoTen.Trim() },
+                        new SqlParameter("@phone", SqlDbType.VarChar, 20) { Value = model.SoDienThoai.Trim() },
+                        new SqlParameter("@email", SqlDbType.NVarChar, 254) { Value = model.Email.Trim() },
+                        new SqlParameter("@username", SqlDbType.VarChar, 100) { Value = model.TenDangNhap.Trim() },
+                        new SqlParameter("@hash", SqlDbType.NVarChar, 255) { Value = PasswordHasher.Hash(model.MatKhau) });
+                    return new StoreCustomer { MaKH = customerId, HoTen = model.HoTen.Trim(), Email = model.Email.Trim() };
+                });
+
+                CurrentUser.ClearAuthentication(HttpContext);
+                StoreAccountController.SetCustomer(HttpContext, customer);
+                TempData["StoreSuccess"] = "Tài khoản đã được tạo.";
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+                return RedirectToAction("Index", "Storefront");
+            }
+            catch (InvalidOperationException ex) { ModelState.AddModelError("", ex.Message); }
+            catch (SqlException) { ModelState.AddModelError("", "Không thể tạo tài khoản. Kiểm tra thông tin và thử lại."); }
+
+            return View("~/Views/StoreAccount/Register.cshtml", model);
+        }
+
+        [AllowAnonymous]
         public ActionResult Login(string returnUrl)
         {
-            if (CurrentUser.Get(HttpContext) != null) return RedirectToAction("Index", "Home");
+            if (CurrentUser.Get(HttpContext) != null) return RedirectToAction("Index", "BaoCao");
+            if (StoreAccountController.Get(HttpContext) != null) return RedirectToAction("Index", "Storefront");
             return View(new LoginViewModel { ReturnUrl = returnUrl });
         }
 
@@ -47,8 +102,10 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
             try
             {
                 table = _db.Query(
-                    "SELECT t.MaTaiKhoan, t.TenDangNhap, t.MatKhauHash, t.TrangThai, t.MaNV, n.HoTen, n.VaiTro, n.TrangThai AS TrangThaiNV " +
-                    "FROM dbo.TaiKhoan t JOIN dbo.NhanVien n ON n.MaNV = t.MaNV WHERE t.TenDangNhap = @u",
+                    "SELECT t.MaTaiKhoan, t.TenDangNhap, t.MatKhauHash, t.TrangThai, t.MaNV, t.MaKH, " +
+                    "n.HoTen AS TenNV, n.VaiTro, n.TrangThai AS TrangThaiNV, k.TenKH, t.Email " +
+                    "FROM dbo.TaiKhoan t LEFT JOIN dbo.NhanVien n ON n.MaNV = t.MaNV " +
+                    "LEFT JOIN dbo.KhachHang k ON k.MaKH = t.MaKH WHERE t.TenDangNhap = @u",
                     new SqlParameter("@u", SqlDbType.VarChar, 100) { Value = name });
             }
             catch (Exception)
@@ -77,9 +134,29 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 return View(model);
             }
 
-            if (CurrentUser.Normalize(Convert.ToString(row["TrangThaiNV"])) == "ngunglam")
+            if (row["MaNV"] != DBNull.Value && CurrentUser.Normalize(Convert.ToString(row["TrangThaiNV"])) == "ngunglam")
             {
                 ModelState.AddModelError("", "Nhân viên này đã nghỉ làm, không thể đăng nhập.");
+                return View(model);
+            }
+
+            if (row["MaNV"] == DBNull.Value && row["MaKH"] != DBNull.Value)
+            {
+                HttpRuntime.Cache.Remove(FailKey(name));
+                CurrentUser.ClearAuthentication(HttpContext);
+                StoreAccountController.SetCustomer(HttpContext, new StoreCustomer
+                {
+                    MaKH = Convert.ToString(row["MaKH"]),
+                    HoTen = Convert.ToString(row["TenKH"]),
+                    Email = row["Email"] == DBNull.Value ? null : Convert.ToString(row["Email"])
+                });
+                if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)) return Redirect(model.ReturnUrl);
+                return RedirectToAction("Index", "Storefront");
+            }
+
+            if (row["MaNV"] == DBNull.Value)
+            {
+                ModelState.AddModelError("", "Tài khoản chưa được liên kết với khách hàng hoặc nhân viên.");
                 return View(model);
             }
 
@@ -96,51 +173,19 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 MaTaiKhoan = Convert.ToString(row["MaTaiKhoan"]),
                 TenDangNhap = Convert.ToString(row["TenDangNhap"]),
                 MaNV = Convert.ToString(row["MaNV"]),
-                HoTen = Convert.ToString(row["HoTen"]),
+                HoTen = Convert.ToString(row["TenNV"]),
                 VaiTro = Convert.ToString(row["VaiTro"]),
                 Role = role
             });
 
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)) return Redirect(model.ReturnUrl);
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "BaoCao");
         }
 
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult Logout()
         {
             CurrentUser.SignOut(HttpContext);
-            return RedirectToAction("Login");
-        }
-
-        /// <summary>
-        /// CHỈ DÙNG KHI PHÁT TRIỂN (debug="true"): nút "Đặt mật khẩu demo" ở trang đăng nhập.
-        /// Dữ liệu mẫu chỉ có hash giả nên chưa ai đăng nhập được; action này đặt 'Demo@123' cho các tài khoản chưa có hash thật.
-        /// Đã đặt rồi thì chỉ thông báo, không đặt lại. XÓA action này (và nút trong Login.cshtml) trước khi bàn giao.
-        /// </summary>
-        [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
-        public ActionResult SeedDemo()
-        {
-            if (!HttpContext.IsDebuggingEnabled) return HttpNotFound();
-            try
-            {
-                var pending = Convert.ToInt32(_db.Scalar(
-                    "SELECT COUNT(*) FROM dbo.TaiKhoan WHERE MatKhauHash IS NULL OR MatKhauHash NOT LIKE N'PBKDF2$%'"));
-                if (pending == 0)
-                {
-                    TempData["DemoMsg"] = "Đã đặt mật khẩu rồi, không cần đặt lại. Bạn có thể đăng nhập ngay.";
-                }
-                else
-                {
-                    var n = _db.Execute(
-                        "UPDATE dbo.TaiKhoan SET MatKhauHash = @h WHERE MatKhauHash IS NULL OR MatKhauHash NOT LIKE N'PBKDF2$%'",
-                        new SqlParameter("@h", SqlDbType.NVarChar, 255) { Value = PasswordHasher.Hash("Demo@123") });
-                    TempData["DemoMsg"] = "Đã đặt mật khẩu 'Demo@123' cho " + n + " tài khoản.";
-                }
-            }
-            catch (Exception)
-            {
-                TempData["DemoErr"] = "Không kết nối được cơ sở dữ liệu. Kiểm tra lại connection string.";
-            }
             return RedirectToAction("Login");
         }
 

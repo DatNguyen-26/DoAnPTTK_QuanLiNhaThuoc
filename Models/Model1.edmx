@@ -4,7 +4,7 @@
   <edmx:Runtime>
     <!-- SSDL content -->
     <edmx:StorageModels>
-      <Schema Namespace="QuanLyNhaThuocModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2008" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+    <Schema Namespace="QuanLyNhaThuocModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2008" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
         <EntityType Name="ChiTietDonThuoc">
           <Key>
             <PropertyRef Name="MaCTDonThuoc" />
@@ -66,6 +66,7 @@
           <Property Name="MaThuoc" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="SoLuongYeuCau" Type="int" Nullable="false" />
           <Property Name="GhiChu" Type="nvarchar" MaxLength="300" />
+          <Property Name="DonGiaLucDat" Type="decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="DonThuoc">
           <Key>
@@ -77,7 +78,15 @@
           <Property Name="BacSiKeDon" Type="nvarchar" MaxLength="150" />
           <Property Name="CoSoKham" Type="nvarchar" MaxLength="200" />
           <Property Name="MaPhieuTiepNhan" Type="varchar" MaxLength="20" Nullable="false" />
-          <Property Name="GhiChu" Type="nvarchar" MaxLength="500" />
+          <Property Name="GhiChu" Type="nvarchar" MaxLength="1000" />
+          <Property Name="TepDonThuoc" Type="varbinary(max)" />
+          <Property Name="TenTep" Type="nvarchar" MaxLength="255" />
+          <Property Name="LoaiTep" Type="varchar" MaxLength="50" />
+          <Property Name="TrangThai" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="LyDoXuLy" Type="nvarchar" MaxLength="500" />
+          <Property Name="MaNVXuLy" Type="varchar" MaxLength="20" />
+          <Property Name="NgayGui" Type="datetime2" Precision="0" Nullable="false" />
+          <Property Name="NgayXuLy" Type="datetime2" Precision="0" />
         </EntityType>
         <EntityType Name="HoaDon">
           <Key>
@@ -183,8 +192,13 @@
           <Property Name="NoiDungYeuCau" Type="nvarchar" MaxLength="1000" />
           <Property Name="TrangThai" Type="nvarchar" MaxLength="30" Nullable="false" />
           <Property Name="MaKH" Type="varchar" MaxLength="20" />
-          <Property Name="MaNV" Type="varchar" MaxLength="20" Nullable="false" />
-          <Property Name="GhiChu" Type="nvarchar" MaxLength="500" />
+          <Property Name="MaNV" Type="varchar" MaxLength="20" />
+          <Property Name="GhiChu" Type="nvarchar" MaxLength="1000" />
+          <Property Name="TenNguoiNhan" Type="nvarchar" MaxLength="150" />
+          <Property Name="SoDienThoaiNhan" Type="varchar" MaxLength="20" />
+          <Property Name="DiaChiNhan" Type="nvarchar" MaxLength="500" />
+          <Property Name="PhuongThucThanhToan" Type="nvarchar" MaxLength="30" />
+          <Property Name="LaDonTrucTuyen" Type="bit" Nullable="false" />
         </EntityType>
         <EntityType Name="sysdiagrams">
           <Key>
@@ -203,7 +217,9 @@
           <Property Name="MaTaiKhoan" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="TenDangNhap" Type="varchar" MaxLength="100" Nullable="false" />
           <Property Name="MatKhauHash" Type="nvarchar" MaxLength="255" Nullable="false" />
-          <Property Name="MaNV" Type="varchar" MaxLength="20" Nullable="false" />
+          <Property Name="MaNV" Type="varchar" MaxLength="20" />
+          <Property Name="MaKH" Type="varchar" MaxLength="20" />
+          <Property Name="Email" Type="nvarchar" MaxLength="254" />
           <Property Name="TrangThai" Type="nvarchar" MaxLength="20" Nullable="false" />
           <Property Name="NgayTao" Type="datetime2" Precision="0" Nullable="false" />
         </EntityType>
@@ -410,6 +426,18 @@ warning 6035: The relationship 'FK_CTHD_Lo' has columns that are not part of the
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_DT_NV">
+          <End Role="NhanVien" Type="Self.NhanVien" Multiplicity="0..1" />
+          <End Role="DonThuoc" Type="Self.DonThuoc" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="NhanVien">
+              <PropertyRef Name="MaNV" />
+            </Principal>
+            <Dependent Role="DonThuoc">
+              <PropertyRef Name="MaNVXuLy" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK_DT_TN">
           <End Role="PhieuTiepNhan" Type="Self.PhieuTiepNhan" Multiplicity="1" />
           <End Role="DonThuoc" Type="Self.DonThuoc" Multiplicity="*" />
@@ -554,8 +582,20 @@ warning 6035: The relationship 'FK_CTHD_Lo' has columns that are not part of the
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_TK_KH">
+          <End Role="KhachHang" Type="Self.KhachHang" Multiplicity="0..1" />
+          <End Role="TaiKhoan" Type="Self.TaiKhoan" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="KhachHang">
+              <PropertyRef Name="MaKH" />
+            </Principal>
+            <Dependent Role="TaiKhoan">
+              <PropertyRef Name="MaKH" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK_TK_NV">
-          <End Role="NhanVien" Type="Self.NhanVien" Multiplicity="1" />
+          <End Role="NhanVien" Type="Self.NhanVien" Multiplicity="0..1" />
           <End Role="TaiKhoan" Type="Self.TaiKhoan" Multiplicity="*" />
           <ReferentialConstraint>
             <Principal Role="NhanVien">
@@ -579,7 +619,7 @@ warning 6035: The relationship 'FK_CTHD_Lo' has columns that are not part of the
           </ReferentialConstraint>
         </Association>
         <Association Name="FK_TN_NV">
-          <End Role="NhanVien" Type="Self.NhanVien" Multiplicity="1" />
+          <End Role="NhanVien" Type="Self.NhanVien" Multiplicity="0..1" />
           <End Role="PhieuTiepNhan" Type="Self.PhieuTiepNhan" Multiplicity="*" />
           <ReferentialConstraint>
             <Principal Role="NhanVien">
@@ -751,6 +791,10 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
             <End Role="Thuoc" EntitySet="Thuoc" />
             <End Role="ChiTietHoaDon" EntitySet="ChiTietHoaDon" />
           </AssociationSet>
+          <AssociationSet Name="FK_DT_NV" Association="Self.FK_DT_NV">
+            <End Role="NhanVien" EntitySet="NhanVien" />
+            <End Role="DonThuoc" EntitySet="DonThuoc" />
+          </AssociationSet>
           <AssociationSet Name="FK_DT_TN" Association="Self.FK_DT_TN">
             <End Role="PhieuTiepNhan" EntitySet="PhieuTiepNhan" />
             <End Role="DonThuoc" EntitySet="DonThuoc" />
@@ -799,6 +843,10 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
             <End Role="NhanVien" EntitySet="NhanVien" />
             <End Role="PhieuNhap" EntitySet="PhieuNhap" />
           </AssociationSet>
+          <AssociationSet Name="FK_TK_KH" Association="Self.FK_TK_KH">
+            <End Role="KhachHang" EntitySet="KhachHang" />
+            <End Role="TaiKhoan" EntitySet="TaiKhoan" />
+          </AssociationSet>
           <AssociationSet Name="FK_TK_NV" Association="Self.FK_TK_NV">
             <End Role="NhanVien" EntitySet="NhanVien" />
             <End Role="TaiKhoan" EntitySet="TaiKhoan" />
@@ -816,8 +864,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
             <End Role="ThanhToan" EntitySet="ThanhToan" />
           </AssociationSet>
         </EntityContainer>
-      </Schema>
-    </edmx:StorageModels>
+      </Schema></edmx:StorageModels>
     <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="QuanLyNhaThuocModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
@@ -892,6 +939,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Name="GhiChu" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
           <NavigationProperty Name="PhieuTiepNhan" Relationship="Self.FK_CTTN_TN" FromRole="ChiTietPhieuTiepNhan" ToRole="PhieuTiepNhan" />
           <NavigationProperty Name="Thuoc" Relationship="Self.FK_CTTN_Thuoc" FromRole="ChiTietPhieuTiepNhan" ToRole="Thuoc" />
+          <Property Name="DonGiaLucDat" Type="Decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="DonThuoc">
           <Key>
@@ -903,9 +951,18 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Name="BacSiKeDon" Type="String" MaxLength="150" FixedLength="false" Unicode="true" />
           <Property Name="CoSoKham" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
           <Property Name="MaPhieuTiepNhan" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
-          <Property Name="GhiChu" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="GhiChu" Type="String" MaxLength="1000" FixedLength="false" Unicode="true" />
           <NavigationProperty Name="ChiTietDonThuoc" Relationship="Self.FK_CTDT_DT" FromRole="DonThuoc" ToRole="ChiTietDonThuoc" />
           <NavigationProperty Name="PhieuTiepNhan" Relationship="Self.FK_DT_TN" FromRole="DonThuoc" ToRole="PhieuTiepNhan" />
+          <Property Name="TepDonThuoc" Type="Binary" MaxLength="Max" FixedLength="false" />
+          <Property Name="TenTep" Type="String" MaxLength="255" FixedLength="false" Unicode="true" />
+          <Property Name="LoaiTep" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="TrangThai" Type="String" Nullable="false" MaxLength="30" FixedLength="false" Unicode="true" />
+          <Property Name="LyDoXuLy" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="MaNVXuLy" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
+          <Property Name="NgayGui" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="NgayXuLy" Type="DateTime" Precision="0" />
+          <NavigationProperty Name="NhanVien" Relationship="QuanLyNhaThuocModel.FK_DT_NV" FromRole="DonThuoc" ToRole="NhanVien" />
         </EntityType>
         <EntityType Name="HoaDon">
           <Key>
@@ -934,6 +991,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Name="DiaChi" Type="String" MaxLength="300" FixedLength="false" Unicode="true" />
           <NavigationProperty Name="HoaDon" Relationship="Self.FK_HD_KH" FromRole="KhachHang" ToRole="HoaDon" />
           <NavigationProperty Name="PhieuTiepNhan" Relationship="Self.FK_TN_KH" FromRole="KhachHang" ToRole="PhieuTiepNhan" />
+          <NavigationProperty Name="TaiKhoan" Relationship="QuanLyNhaThuocModel.FK_TK_KH" FromRole="KhachHang" ToRole="TaiKhoan" />
         </EntityType>
         <EntityType Name="LichSuDieuChinhTonKho">
           <Key>
@@ -994,6 +1052,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <NavigationProperty Name="PhieuNhap" Relationship="Self.FK_PN_NV" FromRole="NhanVien" ToRole="PhieuNhap" />
           <NavigationProperty Name="TaiKhoan" Relationship="Self.FK_TK_NV" FromRole="NhanVien" ToRole="TaiKhoan" />
           <NavigationProperty Name="PhieuTiepNhan" Relationship="Self.FK_TN_NV" FromRole="NhanVien" ToRole="PhieuTiepNhan" />
+          <NavigationProperty Name="DonThuoc" Relationship="QuanLyNhaThuocModel.FK_DT_NV" FromRole="NhanVien" ToRole="DonThuoc" />
         </EntityType>
         <EntityType Name="PhieuKiemKe">
           <Key>
@@ -1039,13 +1098,18 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Name="NoiDungYeuCau" Type="String" MaxLength="1000" FixedLength="false" Unicode="true" />
           <Property Name="TrangThai" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="MaKH" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
-          <Property Name="MaNV" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
-          <Property Name="GhiChu" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="MaNV" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
+          <Property Name="GhiChu" Type="String" MaxLength="1000" FixedLength="false" Unicode="true" />
           <NavigationProperty Name="ChiTietPhieuTiepNhan" Relationship="Self.FK_CTTN_TN" FromRole="PhieuTiepNhan" ToRole="ChiTietPhieuTiepNhan" />
           <NavigationProperty Name="DonThuoc" Relationship="Self.FK_DT_TN" FromRole="PhieuTiepNhan" ToRole="DonThuoc" />
           <NavigationProperty Name="HoaDon" Relationship="Self.FK_HD_TN" FromRole="PhieuTiepNhan" ToRole="HoaDon" />
           <NavigationProperty Name="KhachHang" Relationship="Self.FK_TN_KH" FromRole="PhieuTiepNhan" ToRole="KhachHang" />
           <NavigationProperty Name="NhanVien" Relationship="Self.FK_TN_NV" FromRole="PhieuTiepNhan" ToRole="NhanVien" />
+          <Property Name="TenNguoiNhan" Type="String" MaxLength="150" FixedLength="false" Unicode="true" />
+          <Property Name="SoDienThoaiNhan" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
+          <Property Name="DiaChiNhan" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="PhuongThucThanhToan" Type="String" MaxLength="30" FixedLength="false" Unicode="true" />
+          <Property Name="LaDonTrucTuyen" Type="Boolean" Nullable="false" />
         </EntityType>
         <EntityType Name="sysdiagrams">
           <Key>
@@ -1064,10 +1128,13 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Name="MaTaiKhoan" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="TenDangNhap" Type="String" MaxLength="100" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="MatKhauHash" Type="String" MaxLength="255" FixedLength="false" Unicode="true" Nullable="false" />
-          <Property Name="MaNV" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="MaNV" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="TrangThai" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="NgayTao" Type="DateTime" Nullable="false" Precision="0" />
           <NavigationProperty Name="NhanVien" Relationship="Self.FK_TK_NV" FromRole="TaiKhoan" ToRole="NhanVien" />
+          <Property Name="MaKH" Type="String" MaxLength="20" FixedLength="false" Unicode="false" />
+          <Property Name="Email" Type="String" MaxLength="254" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="KhachHang" Relationship="QuanLyNhaThuocModel.FK_TK_KH" FromRole="TaiKhoan" ToRole="KhachHang" />
         </EntityType>
         <EntityType Name="ThanhToan">
           <Key>
@@ -1606,7 +1673,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
             <Parameter Name="LyDoTraLai" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="sp_GuiPhieuKiemKe" ReturnType="Collection(String)">
-            <Parameter Name="MaPhieuKiemKe" Mode="In" Type="String" />
+          <Parameter Name="MaPhieuKiemKe" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="sp_helpdiagramdefinition" ReturnType="Collection(QuanLyNhaThuocModel.sp_helpdiagramdefinition_Result)">
             <Parameter Name="diagramname" Mode="In" Type="String" />
@@ -1634,7 +1701,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           </FunctionImport>
           <FunctionImport Name="sp_upgraddiagrams" />
           <FunctionImport Name="sp_XacNhanPhieuNhap" ReturnType="Collection(String)">
-            <Parameter Name="MaPhieuNhap" Mode="In" Type="String" />
+          <Parameter Name="MaPhieuNhap" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="sp_XacNhanThanhToan" ReturnType="Collection(String)">
             <Parameter Name="MaHoaDon" Mode="In" Type="String" />
@@ -1642,6 +1709,14 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
             <Parameter Name="PhuongThuc" Mode="In" Type="String" />
             <Parameter Name="SoTien" Mode="In" Type="Decimal" />
           </FunctionImport>
+          <AssociationSet Name="FK_DT_NV" Association="QuanLyNhaThuocModel.FK_DT_NV">
+            <End Role="NhanVien" EntitySet="NhanVien" />
+            <End Role="DonThuoc" EntitySet="DonThuoc" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TK_KH" Association="QuanLyNhaThuocModel.FK_TK_KH">
+            <End Role="KhachHang" EntitySet="KhachHang" />
+            <End Role="TaiKhoan" EntitySet="TaiKhoan" />
+          </AssociationSet>
         </EntityContainer>
         <ComplexType Name="sp_helpdiagramdefinition_Result">
           <Property Type="Int32" Name="version" Nullable="true" />
@@ -1659,6 +1734,30 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <Property Type="Decimal" Name="TongTien" Nullable="true" Precision="18" Scale="2" />
           <Property Type="String" Name="ThongBao" Nullable="false" MaxLength="39" />
         </ComplexType>
+        <Association Name="FK_DT_NV">
+          <End Type="QuanLyNhaThuocModel.NhanVien" Role="NhanVien" Multiplicity="0..1" />
+          <End Type="QuanLyNhaThuocModel.DonThuoc" Role="DonThuoc" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="NhanVien">
+              <PropertyRef Name="MaNV" />
+            </Principal>
+            <Dependent Role="DonThuoc">
+              <PropertyRef Name="MaNVXuLy" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TK_KH">
+          <End Type="QuanLyNhaThuocModel.KhachHang" Role="KhachHang" Multiplicity="0..1" />
+          <End Type="QuanLyNhaThuocModel.TaiKhoan" Role="TaiKhoan" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="KhachHang">
+              <PropertyRef Name="MaKH" />
+            </Principal>
+            <Dependent Role="TaiKhoan">
+              <PropertyRef Name="MaKH" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
       </Schema>
     </edmx:ConceptualModels>
     <!-- C-S mapping content -->
@@ -1724,6 +1823,7 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <EntitySetMapping Name="ChiTietPhieuTiepNhan">
             <EntityTypeMapping TypeName="QuanLyNhaThuocModel.ChiTietPhieuTiepNhan">
               <MappingFragment StoreEntitySet="ChiTietPhieuTiepNhan">
+                <ScalarProperty Name="DonGiaLucDat" ColumnName="DonGiaLucDat" />
                 <ScalarProperty Name="MaCTTiepNhan" ColumnName="MaCTTiepNhan" />
                 <ScalarProperty Name="MaPhieuTiepNhan" ColumnName="MaPhieuTiepNhan" />
                 <ScalarProperty Name="MaThuoc" ColumnName="MaThuoc" />
@@ -1735,6 +1835,14 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <EntitySetMapping Name="DonThuoc">
             <EntityTypeMapping TypeName="QuanLyNhaThuocModel.DonThuoc">
               <MappingFragment StoreEntitySet="DonThuoc">
+                <ScalarProperty Name="NgayXuLy" ColumnName="NgayXuLy" />
+                <ScalarProperty Name="NgayGui" ColumnName="NgayGui" />
+                <ScalarProperty Name="MaNVXuLy" ColumnName="MaNVXuLy" />
+                <ScalarProperty Name="LyDoXuLy" ColumnName="LyDoXuLy" />
+                <ScalarProperty Name="TrangThai" ColumnName="TrangThai" />
+                <ScalarProperty Name="LoaiTep" ColumnName="LoaiTep" />
+                <ScalarProperty Name="TenTep" ColumnName="TenTep" />
+                <ScalarProperty Name="TepDonThuoc" ColumnName="TepDonThuoc" />
                 <ScalarProperty Name="MaDonThuoc" ColumnName="MaDonThuoc" />
                 <ScalarProperty Name="SoDonThuoc" ColumnName="SoDonThuoc" />
                 <ScalarProperty Name="NgayKeDon" ColumnName="NgayKeDon" />
@@ -1851,6 +1959,11 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <EntitySetMapping Name="PhieuTiepNhan">
             <EntityTypeMapping TypeName="QuanLyNhaThuocModel.PhieuTiepNhan">
               <MappingFragment StoreEntitySet="PhieuTiepNhan">
+                <ScalarProperty Name="LaDonTrucTuyen" ColumnName="LaDonTrucTuyen" />
+                <ScalarProperty Name="PhuongThucThanhToan" ColumnName="PhuongThucThanhToan" />
+                <ScalarProperty Name="DiaChiNhan" ColumnName="DiaChiNhan" />
+                <ScalarProperty Name="SoDienThoaiNhan" ColumnName="SoDienThoaiNhan" />
+                <ScalarProperty Name="TenNguoiNhan" ColumnName="TenNguoiNhan" />
                 <ScalarProperty Name="MaPhieuTiepNhan" ColumnName="MaPhieuTiepNhan" />
                 <ScalarProperty Name="NgayTiepNhan" ColumnName="NgayTiepNhan" />
                 <ScalarProperty Name="NoiDungYeuCau" ColumnName="NoiDungYeuCau" />
@@ -1875,6 +1988,8 @@ FROM [dbo].[v_ThuocCanTheoDoiHanSuDung] AS [v_ThuocCanTheoDoiHanSuDung]</Definin
           <EntitySetMapping Name="TaiKhoan">
             <EntityTypeMapping TypeName="QuanLyNhaThuocModel.TaiKhoan">
               <MappingFragment StoreEntitySet="TaiKhoan">
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="MaKH" ColumnName="MaKH" />
                 <ScalarProperty Name="MaTaiKhoan" ColumnName="MaTaiKhoan" />
                 <ScalarProperty Name="TenDangNhap" ColumnName="TenDangNhap" />
                 <ScalarProperty Name="MatKhauHash" ColumnName="MatKhauHash" />

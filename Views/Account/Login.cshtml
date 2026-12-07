@@ -65,51 +65,13 @@
             font-size: 12px;
         }
 
-        .demo-box {
-            margin-top: 20px;
-            padding-top: 16px;
-            border-top: 1px dashed #d0d5dd;
-            font-size: 13px;
-        }
-
-            .demo-box .demo-title {
-                color: var(--muted);
-                margin: 0 0 8px;
-            }
-
-            .demo-box .btn-demo {
-                width: 100%;
-                background: #fff;
-                color: #344054;
-                border: 1px solid #d0d5dd;
-                border-radius: 8px;
-                padding: 8px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-
-        .demo-ok {
-            color: #027a48;
-            background: #ecfdf3;
-            border-radius: 8px;
-            padding: 8px 10px;
-            margin-bottom: 8px;
-        }
-
-        .demo-err {
-            color: #b42318;
-            background: #fef3f2;
-            border-radius: 8px;
-            padding: 8px 10px;
-            margin-bottom: 8px;
-        }
     </style>
 </head>
 <body>
     <div class="login-card">
         <div class="brand-mark">✚</div>
         <h1>Dược Tâm An</h1>
-        <p>Đăng nhập để sử dụng hệ thống quản lý nhà thuốc</p>
+        <p>Đăng nhập để đặt hàng hoặc sử dụng hệ thống nhà thuốc</p>
         @using (Html.BeginForm("Login", "Account", FormMethod.Post))
         {
             @Html.AntiForgeryToken()
@@ -126,26 +88,7 @@
             }
             <button type="submit" class="btn-login">Đăng nhập</button>
         }
-
-        @if (Context.IsDebuggingEnabled)
-        {
-            <div class="demo-box">
-                <p class="demo-title">Chế độ phát triển: chạy lần đầu trên máy mới thì bấm nút này để có tài khoản thử.</p>
-                @if (TempData["DemoMsg"] != null)
-                {
-                    <div class="demo-ok">@TempData["DemoMsg"]</div>
-                }
-                @if (TempData["DemoErr"] != null)
-                {
-                    <div class="demo-err">@TempData["DemoErr"]</div>
-                }
-                @using (Html.BeginForm("SeedDemo", "Account", FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn-demo">Đặt mật khẩu demo (Demo@123)</button>
-                }
-            </div>
-        }
+        <p class="mt-3">Chưa có tài khoản khách hàng? <a href="@Url.Action("Register", "Account", new { returnUrl = Model.ReturnUrl })">Tạo tài khoản</a></p>
     </div>
 </body>
 </html>

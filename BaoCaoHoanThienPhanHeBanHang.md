@@ -1,4 +1,4 @@
-# Báo cáo rà soát và hoàn thiện các phân hệ bán hàng
+﻿# Báo cáo rà soát và hoàn thiện các phân hệ bán hàng
 
 ## Phạm vi và kết luận
 
@@ -11,7 +11,7 @@
 | Đơn thuốc | Đã bổ sung ghi nhận và cập nhật đơn theo phiếu tiếp nhận, chi tiết liều lượng/hướng dẫn do người dùng cung cấp. Không có chức năng chẩn đoán hoặc đề xuất điều trị. |
 | Bán thuốc | Đã nối lập hóa đơn với `sp_LapHoaDon`; procedure kiểm tra lại thuốc đang kinh doanh, đơn thuốc và lô hợp lệ, phân bổ FEFO, khóa giao dịch. Hóa đơn chờ thanh toán chưa trừ kho. |
 | Hóa đơn | Đã bổ sung tìm/lọc, chi tiết thuốc/lô/giá/thanh toán và hủy hóa đơn đang chờ thanh toán. Không sửa/xóa hóa đơn đã thanh toán. |
-| Thanh toán | Đã bổ sung ghi nhận thành công/thất bại, cho thử lại; chỉ thành công mới đổi trạng thái hóa đơn và giảm tồn trong cùng transaction. Cần áp dụng migration trước khi chạy trên DB cũ. |
+| Thanh toán | Đã bổ sung ghi nhận thành công/thất bại, cho thử lại; chỉ thành công mới đổi trạng thái hóa đơn và giảm tồn trong cùng transaction. Việc ghi nhận nhiều lần thanh toán thất bại được tích hợp trực tiếp vào script SQL chính. |
 | Báo cáo | Đã bổ sung lọc ngày, doanh thu và hóa đơn từ giao dịch thành công, tiền nhập đã xác nhận, số lượng tồn hiện tại, thuốc bán theo số lượng/doanh thu, bảng doanh thu theo ngày và biểu đồ cùng nguồn dữ liệu. |
 
 ## Kiểm tra tích hợp với phân hệ kho/đăng nhập
@@ -28,8 +28,8 @@
 - Controllers: `KhachHangController.cs`, `TiepNhanController.cs`, `DonThuocController.cs`, `BanThuocController.cs`, `HoaDonController.cs`, `ThanhToanController.cs`, `BaoCaoController.cs`.
 - ViewModel mới: `Models/BanHangViewModels.cs`.
 - Views mới: thư mục `Views/KhachHang`, `Views/TiepNhan`, `Views/DonThuoc`, `Views/BanThuoc`, `Views/HoaDon`, `Views/ThanhToan`; thêm `Views/BaoCao/ThongKe.cshtml`.
-- Database: cập nhật định nghĩa procedure/index trong `QuanLyNhaThuoc.sql`; thêm migration không xóa dữ liệu `Database/Migrations/20261207_ThanhToanThuLai.sql`.
-- Project/UI/docs: đăng ký file trong `.csproj`, mở rộng `Views/Shared/_Alerts.cshtml`, cập nhật hướng dẫn migration trong `README.md`. `Web.config` đang trỏ SQL Server mặc định cục bộ (`.`) theo môi trường hiện tại.
+- Database: schema và dữ liệu được quản lý tập trung trong `QuanLyNhaThuoc.sql`, chỉ tạo 18 bảng gốc. Bán hàng trực tuyến dùng lại các bảng gốc; không còn migration tạo bảng riêng.
+- Project/UI/docs: đăng ký file trong `.csproj`, mở rộng `Views/Shared/_Alerts.cshtml`, cập nhật `README.md` theo quy trình chỉ dùng script SQL chính. `Web.config` đang trỏ SQL Server mặc định cục bộ (`.`) theo môi trường hiện tại.
 
 ## Build và môi trường xác minh
 
@@ -93,6 +93,6 @@
 
 1. Sao lưu `QuanLyNhaThuoc`.
 2. Xác nhận `Web.config` trỏ đúng SQL Server và tài khoản chạy IIS Express có quyền Windows Authentication; lỗi hiện tại là SSPI nên chưa xác minh được database có tồn tại hay không.
-3. Chạy `Database/Migrations/20261207_ThanhToanThuLai.sql` trên database hiện có. Migration bỏ unique constraint cũ chỉ giới hạn một lần thanh toán tổng thể, thay bằng unique index cho giao dịch thành công; giữ các giao dịch hiện có.
+3. Nếu cần dựng lại database từ script SQL, hãy sao lưu dữ liệu trước: `QuanLyNhaThuoc.sql` sẽ DROP và tạo lại schema cùng dữ liệu mẫu. Script tạo 18 bảng nghiệp vụ, đồng thời dọn các bảng web riêng cũ nếu chúng còn tồn tại.
 4. Chạy ứng dụng trong Visual Studio, hoàn tất ma trận BLOCKED và ghi kết quả thực tế trước khi bàn giao.
 5. Nếu cần compile Razor tự động, cài/khôi phục Entity Framework Designer Build Provider tương thích với ASP.NET compiler của máy; build C# thông thường đã thành công.

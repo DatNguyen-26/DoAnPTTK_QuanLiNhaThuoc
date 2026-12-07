@@ -57,10 +57,20 @@ namespace DoAnPTTK_QuanLiNhaThuoc.DataAccess
         /// <summary>Chạy nhiều lệnh trong 1 transaction; lỗi thì rollback.</summary>
         public T InTransaction<T>(Func<SqlConnection, SqlTransaction, T> work)
         {
+            return InTransaction(IsolationLevel.ReadCommitted, work);
+        }
+
+        public T InSerializableTransaction<T>(Func<SqlConnection, SqlTransaction, T> work)
+        {
+            return InTransaction(IsolationLevel.Serializable, work);
+        }
+
+        private T InTransaction<T>(IsolationLevel isolation, Func<SqlConnection, SqlTransaction, T> work)
+        {
             using (var c = new SqlConnection(_cs))
             {
                 c.Open();
-                using (var tx = c.BeginTransaction(IsolationLevel.ReadCommitted))
+                using (var tx = c.BeginTransaction(isolation))
                 {
                     try
                     {

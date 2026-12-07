@@ -1,0 +1,20 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.StorePrescriptionRequestViewModel
+@using System.Data
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; var product = (DataRow)ViewBag.Product; ViewBag.Title = "Gửi đơn thuốc cho dược sĩ"; }
+<p class="store-crumb"><a href="@Url.Action("Details", "Storefront", new { id = product["MaThuoc"] })">@product["TenThuoc"]</a> / Gửi đơn thuốc</p>
+<section class="store-auth-card" style="max-width:680px"><h1>Gửi thông tin cho dược sĩ</h1><p>Yêu cầu này chưa phải đơn hàng. Dược sĩ sẽ kiểm tra tài liệu và phản hồi qua tài khoản.</p><div class="store-safety">Không gửi thông tin không liên quan. Tệp được giới hạn PDF/JPEG/PNG tối đa 5 MB. Xác minh tài liệu không tự động xác nhận thuốc được bán trực tuyến.</div>
+@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+@using (Html.BeginForm("Create", "PrescriptionRequest", new { productId = product["MaThuoc"] }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+    <div class="store-field"><label>Sản phẩm kê đơn</label><div class="store-input" style="height:auto;padding:10px">@product["TenThuoc"] · @product["HamLuong"]</div></div>
+    <div class="store-field"><label for="SoLuong">Số lượng ghi trên đơn</label>@Html.TextBoxFor(m => m.SoLuong, new { @class = "store-input", type = "number", min = "1", max = "99" })@Html.ValidationMessageFor(m => m.SoLuong, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="SoDonThuoc">Số đơn thuốc</label>@Html.TextBoxFor(m => m.SoDonThuoc, new { @class = "store-input" })@Html.ValidationMessageFor(m => m.SoDonThuoc, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="NgayKeDon">Ngày kê đơn</label>@Html.TextBoxFor(m => m.NgayKeDon, "{0:yyyy-MM-dd}", new { @class = "store-input", type = "date" })@Html.ValidationMessageFor(m => m.NgayKeDon, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="BacSiKeDon">Người kê đơn</label>@Html.TextBoxFor(m => m.BacSiKeDon, new { @class = "store-input" })@Html.ValidationMessageFor(m => m.BacSiKeDon, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="CoSoKham">Cơ sở khám</label>@Html.TextBoxFor(m => m.CoSoKham, new { @class = "store-input" })</div>
+    <div class="store-field"><label for="NoiDungBoSung">Thông tin cho dược sĩ</label>@Html.TextAreaFor(m => m.NoiDungBoSung, new { @class = "store-input", rows = "4" })@Html.ValidationMessageFor(m => m.NoiDungBoSung, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="prescription">Ảnh/PDF đơn thuốc *</label><input class="store-input" id="prescription" type="file" name="prescription" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /><small>Chỉ nhận PDF, JPEG hoặc PNG; tối đa 5 MB.</small></div>
+    <button class="store-button" type="submit">Gửi dược sĩ kiểm tra</button>
+}
+</section>

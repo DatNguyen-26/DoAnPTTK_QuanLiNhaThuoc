@@ -46,12 +46,15 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
             var vm = new UiPageViewModel { Title = "Tổng quan", Breadcrumb = "Tổng quan", Description = "Chỉ số vận hành lấy từ database.", EmptyMessage = "Chưa có dữ liệu." };
             try
             {
-                vm.MetricLabels = new[] { "Doanh thu đã thu", "Hóa đơn đã thanh toán", "Thuốc còn tồn", "Khách hàng" };
+                vm.MetricLabels = new[] { "Doanh thu đã thu", "Hóa đơn đã thanh toán", "Thuốc còn tồn", "Khách hàng", "Thuốc tồn thấp", "Lô sắp hết hạn", "Đơn online chờ xác nhận" };
                 vm.MetricValues = new object[] {
                     _db.Scalar("SELECT ISNULL(SUM(t.SoTien),0) FROM dbo.ThanhToan t JOIN dbo.HoaDon h ON h.MaHoaDon=t.MaHoaDon WHERE t.TrangThai=N'ThanhCong' AND h.TrangThai=N'DaThanhToan'"),
                     _db.Scalar("SELECT COUNT(*) FROM dbo.HoaDon WHERE TrangThai=N'DaThanhToan'"),
                     _db.Scalar("SELECT COUNT(DISTINCT MaThuoc) FROM dbo.v_TonKho WHERE SoLuongTon>0"),
-                    _db.Scalar("SELECT COUNT(*) FROM dbo.KhachHang") };
+                    _db.Scalar("SELECT COUNT(*) FROM dbo.KhachHang"),
+                    _db.Scalar("SELECT COUNT(*) FROM (SELECT t.MaThuoc FROM dbo.Thuoc t JOIN dbo.LoThuoc l ON l.MaThuoc=t.MaThuoc WHERE t.TrangThai=N'DangKinhDoanh' AND l.TrangThai=N'DangBan' AND l.HanSuDung>CAST(GETDATE() AS date) GROUP BY t.MaThuoc HAVING SUM(l.SoLuongTon) BETWEEN 1 AND 10) x"),
+                    _db.Scalar("SELECT COUNT(*) FROM dbo.LoThuoc WHERE SoLuongTon>0 AND TrangThai=N'DangBan' AND HanSuDung>CAST(GETDATE() AS date) AND HanSuDung<=DATEADD(DAY,90,CAST(GETDATE() AS date))"),
+                    _db.Scalar("SELECT COUNT(*) FROM dbo.PhieuTiepNhan p WHERE p.TrangThai=N'ChoXacNhan' AND p.LaDonTrucTuyen=1") };
                 vm.Data = _db.Query("SELECT TOP(8) h.MaHoaDon,h.NgayLap,ISNULL(k.TenKH,N'Khách lẻ') KhachHang,t.SoTien,h.TrangThai FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang k ON k.MaKH=h.MaKH JOIN dbo.ThanhToan t ON t.MaHoaDon=h.MaHoaDon WHERE t.TrangThai=N'ThanhCong' AND h.TrangThai=N'DaThanhToan' ORDER BY t.ThoiGian DESC");
                 vm.SecondaryData = _db.Query("SELECT TOP(6) MaThuoc,TenThuoc,MaLo,SoLuongTon,HanSuDung,TrangThai FROM dbo.v_TonKho WHERE HanSuDung IS NOT NULL AND SoLuongTon>0 ORDER BY HanSuDung");
                 vm.ChartData = _db.Query("SELECT CAST(t.ThoiGian AS date) Ngay,COUNT(DISTINCT h.MaHoaDon) SoHoaDon,SUM(t.SoTien) TongDoanhThu FROM dbo.ThanhToan t JOIN dbo.HoaDon h ON h.MaHoaDon=t.MaHoaDon WHERE t.TrangThai=N'ThanhCong' AND h.TrangThai=N'DaThanhToan' AND t.ThoiGian>=DATEADD(DAY,-6,CAST(GETDATE() AS date)) GROUP BY CAST(t.ThoiGian AS date) ORDER BY Ngay");

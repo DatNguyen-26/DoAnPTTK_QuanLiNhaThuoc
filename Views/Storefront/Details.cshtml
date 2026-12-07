@@ -1,0 +1,21 @@
+@model System.Data.DataRow
+@using System.Data
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; var rx = Convert.ToBoolean(Model["LaThuocKeDon"]); var stock = Convert.ToInt32(Model["TonKhaDung"]); ViewBag.Title = Convert.ToString(Model["TenThuoc"]); }
+<p class="store-crumb"><a href="@Url.Action("Index")">Sản phẩm</a> / @Model["TenThuoc"]</p>
+<section class="store-detail-grid">
+    <div class="store-detail-image" aria-label="Chưa có ảnh sản phẩm">✚</div>
+    <div class="store-detail-info">
+        <div class="store-product-sub">Mã sản phẩm: @Model["MaThuoc"]</div>
+        <h1>@Model["TenThuoc"]</h1>
+        <div class="store-detail-sub">@Model["HamLuong"] · @Model["DangBaoChe"]</div>
+        <div class="store-detail-price">@Convert.ToDecimal(Model["DonGiaBan"]).ToString("N0") đ</div>
+        <dl><dt>Đơn vị tính</dt><dd>@Model["DonViTinh"]</dd><dt>Nhà sản xuất</dt><dd>@(Model["NhaSanXuat"] == DBNull.Value ? "Chưa có dữ liệu" : Model["NhaSanXuat"])</dd><dt>Tình trạng</dt><dd>@(stock > 0 ? "Còn " + stock + " " + Convert.ToString(Model["DonViTinh"]) : "Tạm hết hàng")</dd><dt>Phân loại bán</dt><dd>@(rx ? "Thuốc kê đơn" : "Không kê đơn theo dữ liệu nhà thuốc")</dd></dl>
+        @if (rx) { <div class="store-safety">Sản phẩm này được đánh dấu kê đơn trong dữ liệu nhà thuốc. Không thể tự đặt mua qua giỏ hàng.</div><a class="store-button-outline" href="@Url.Action("Create", "PrescriptionRequest", new { productId = Model["MaThuoc"] })">Gửi đơn cho dược sĩ kiểm tra</a> }
+        else if (stock > 0) { <form action="@Url.Action("Add", "Storefront", new { id = Model["MaThuoc"] })" method="post" class="store-product-actions">@Html.AntiForgeryToken()<label for="quantity">Số lượng</label><input class="store-cart-qty" id="quantity" name="quantity" type="number" min="1" max="99" value="1" /><button class="store-button" type="submit">Thêm vào giỏ</button></form> }
+        else { <button class="store-button" type="button" disabled>Tạm hết hàng</button> }
+        @if (Model["TacDung"] != DBNull.Value && !string.IsNullOrWhiteSpace(Convert.ToString(Model["TacDung"]))) { <h2>Công dụng ghi trong hồ sơ thuốc</h2><p>@Model["TacDung"]</p> }
+        @if (Model["TacDungPhu"] != DBNull.Value && !string.IsNullOrWhiteSpace(Convert.ToString(Model["TacDungPhu"]))) { <h2>Tác dụng phụ ghi trong hồ sơ thuốc</h2><p>@Model["TacDungPhu"]</p> }
+        <div class="store-safety">Thông tin thành phần, xuất xứ, hình ảnh và hướng dẫn sử dụng chi tiết chưa có trong cơ sở dữ liệu nên trang không tự suy đoán. Hãy đọc tờ hướng dẫn và hỏi dược sĩ trước khi dùng.</div>
+    </div>
+</section>
+<section><div class="store-section-head"><div><h2>Sản phẩm khác</h2></div></div><div class="store-product-grid">@foreach (DataRow p in ((DataTable)ViewBag.Related).Rows) { <a class="store-product-card" href="@Url.Action("Details", new { id = p["MaThuoc"] })"><div class="store-product-image">✚<span>Ảnh sản phẩm chưa có</span></div><h3>@p["TenThuoc"]</h3><div class="store-product-sub">@p["HamLuong"]</div><div class="store-price">@Convert.ToDecimal(p["DonGiaBan"]).ToString("N0") đ</div></a> }</div></section>

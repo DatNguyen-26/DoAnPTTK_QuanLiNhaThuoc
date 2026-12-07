@@ -1,0 +1,7 @@
+@model System.Data.DataTable
+@using System.Data
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Yêu cầu kiểm tra đơn thuốc"; }
+<div class="store-section-head"><div><h2>Yêu cầu kiểm tra đơn thuốc</h2><p>Đơn thuốc chỉ được xem bởi nhân viên có quyền dược sĩ/quản lý.</p></div><a class="store-button-outline" href="@Url.Action("Index", "Storefront")">Quay lại sản phẩm</a></div>
+@if (Model.Rows.Count == 0) { <div class="store-empty"><h2>Chưa có yêu cầu đơn thuốc</h2><p>Mở trang sản phẩm được đánh dấu kê đơn để gửi tài liệu.</p></div> }
+else { foreach (DataRow request in Model.Rows) { <a class="store-order-card" style="display:block;color:inherit" href="@Url.Action("Details", new { id = request["MaYeuCau"] })"><div class="store-order-head"><div><strong>@request["TenThuoc"] · @request["SoDonThuoc"]</strong><div class="store-product-sub">Gửi @Convert.ToDateTime(request["NgayGui"]).ToString("dd/MM/yyyy HH:mm") · Số lượng @request["SoLuong"]</div></div><span class="store-status">@RequestStatus(Convert.ToString(request["TrangThai"]))</span></div>@if (request["LyDoXuLy"] != DBNull.Value) { <p>@request["LyDoXuLy"]</p> }</a> } }
+@functions { string RequestStatus(string value) { switch(value) { case "ChoXacMinh": return "Chờ dược sĩ"; case "CanBoSung": return "Cần bổ sung"; case "DaXacMinh": return "Đã xác minh"; default: return "Từ chối"; } } }

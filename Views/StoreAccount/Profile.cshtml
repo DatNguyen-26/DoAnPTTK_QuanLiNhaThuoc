@@ -1,0 +1,13 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.StoreProfileViewModel
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Thông tin cá nhân"; }
+<section class="store-auth-card"><h1>Thông tin cá nhân</h1><p>Thông tin này được dùng để liên hệ khi xử lý đơn hàng.</p>@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+@using (Html.BeginForm("Profile", "StoreAccount", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div class="store-field"><label for="HoTen">Họ và tên</label>@Html.TextBoxFor(m => m.HoTen, new { @class = "store-input" })@Html.ValidationMessageFor(m => m.HoTen, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="Email">Email</label>@Html.TextBoxFor(m => m.Email, new { @class = "store-input", type = "email" })@Html.ValidationMessageFor(m => m.Email, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="SoDienThoai">Số điện thoại</label>@Html.TextBoxFor(m => m.SoDienThoai, new { @class = "store-input", type = "tel" })@Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="DiaChi">Địa chỉ thường dùng</label>@Html.TextBoxFor(m => m.DiaChi, new { @class = "store-input" })</div>
+    <button class="store-button" type="submit">Lưu thông tin</button>
+}
+<p class="mt-3"><a href="@Url.Action("ChangePassword")">Đổi mật khẩu</a> · <a href="@Url.Action("Orders")">Đơn hàng của tôi</a></p></section>

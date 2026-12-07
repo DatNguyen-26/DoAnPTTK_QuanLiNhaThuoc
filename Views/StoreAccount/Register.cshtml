@@ -1,0 +1,15 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.StoreRegisterViewModel
+@{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Tạo tài khoản khách hàng"; }
+<section class="store-auth-card"><h1>Tạo tài khoản</h1><p>Dùng tài khoản này để xem đơn hàng và theo dõi trạng thái xử lý.</p>@Html.ValidationSummary(false, "", new { @class = "store-validation" })
+@using (Html.BeginForm("Register", "Account", new { returnUrl = ViewBag.ReturnUrl }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div class="store-field"><label for="HoTen">Họ và tên</label>@Html.TextBoxFor(m => m.HoTen, new { @class = "store-input", autocomplete = "name" })@Html.ValidationMessageFor(m => m.HoTen, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="Email">Email</label>@Html.TextBoxFor(m => m.Email, new { @class = "store-input", type = "email", autocomplete = "email" })@Html.ValidationMessageFor(m => m.Email, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="SoDienThoai">Số điện thoại</label>@Html.TextBoxFor(m => m.SoDienThoai, new { @class = "store-input", type = "tel", autocomplete = "tel" })@Html.ValidationMessageFor(m => m.SoDienThoai, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="TenDangNhap">Tên đăng nhập</label>@Html.TextBoxFor(m => m.TenDangNhap, new { @class = "store-input", autocomplete = "username" })@Html.ValidationMessageFor(m => m.TenDangNhap, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="MatKhau">Mật khẩu (ít nhất 8 ký tự, gồm chữ và số)</label>@Html.PasswordFor(m => m.MatKhau, new { @class = "store-input", autocomplete = "new-password" })@Html.ValidationMessageFor(m => m.MatKhau, "", new { @class = "store-validation" })</div>
+    <div class="store-field"><label for="XacNhanMatKhau">Nhập lại mật khẩu</label>@Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "store-input", autocomplete = "new-password" })@Html.ValidationMessageFor(m => m.XacNhanMatKhau, "", new { @class = "store-validation" })</div>
+    <button class="store-button" type="submit">Tạo tài khoản</button>
+}
+<p class="mt-3">Đã có tài khoản? <a href="@Url.Action("Login", "Account", new { returnUrl = ViewBag.ReturnUrl })">Đăng nhập</a></p></section>

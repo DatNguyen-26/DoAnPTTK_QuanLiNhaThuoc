@@ -8,9 +8,10 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
 {
     public class HomeController : Controller
     {
+        [AllowAnonymous]
         public ActionResult Index()
         {
-            return RedirectToAction("Index", "BaoCao");
+            return RedirectToAction("Index", "Storefront");
         }
 
         public ActionResult About()
