@@ -163,11 +163,12 @@ CREATE TABLE dbo.ChiTietHoaDon(
 CREATE TABLE dbo.ThanhToan(
  MaThanhToan VARCHAR(20) PRIMARY KEY, ThoiGian DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
  PhuongThuc NVARCHAR(30) NOT NULL, SoTien DECIMAL(18,2) NOT NULL,
- TrangThai NVARCHAR(30) NOT NULL, MaHoaDon VARCHAR(20) NOT NULL UNIQUE,
+ TrangThai NVARCHAR(30) NOT NULL, MaHoaDon VARCHAR(20) NOT NULL,
  CONSTRAINT FK_TT_HD FOREIGN KEY(MaHoaDon) REFERENCES dbo.HoaDon(MaHoaDon),
  CONSTRAINT CK_TT_PT CHECK(PhuongThuc IN(N'TienMat',N'ChuyenKhoan')),
  CONSTRAINT CK_TT_Tien CHECK(SoTien>=0),
  CONSTRAINT CK_TT_TT CHECK(TrangThai IN(N'ThanhCong',N'ThatBai')));
+CREATE UNIQUE INDEX UX_ThanhToan_MaHoaDon_ThanhCong ON dbo.ThanhToan(MaHoaDon) WHERE TrangThai=N'ThanhCong';
 
 /* 16-18. Kiem ke va lich su ton kho */
 CREATE TABLE dbo.PhieuKiemKe(
@@ -441,8 +442,11 @@ BEGIN
   IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc
    WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.LaThuocKeDon=1 AND NOT EXISTS(
     SELECT 1 FROM dbo.DonThuoc d JOIN dbo.ChiTietDonThuoc dd ON dd.MaDonThuoc=d.MaDonThuoc
-    WHERE d.MaPhieuTiepNhan=@MaPhieuTiepNhan AND dd.MaThuoc=c.MaThuoc))
+    WHERE d.MaPhieuTiepNhan=@MaPhieuTiepNhan AND dd.MaThuoc=c.MaThuoc AND dd.SoLuong>=c.SoLuongYeuCau))
    THROW 51503,N'Có thuốc kê đơn nhưng chưa có thông tin đơn thuốc tương ứng.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t WITH(UPDLOCK,HOLDLOCK) ON t.MaThuoc=c.MaThuoc
+   WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.TrangThai<>N'DangKinhDoanh')
+   THROW 51505,N'Thuốc đã ngừng kinh doanh, không thể lập hóa đơn.',1;
   SET @MaHoaDon=CONCAT('HD',RIGHT(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''),18));
   INSERT dbo.HoaDon(MaHoaDon,TongTien,TrangThai,MaKH,MaNV,MaPhieuTiepNhan)
   SELECT @MaHoaDon,0,N'ChoThanhToan',MaKH,@MaNV,MaPhieuTiepNhan FROM dbo.PhieuTiepNhan WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan;
@@ -479,7 +483,7 @@ GO
 
 /* SP 7: Xac nhan thanh toan, chi tru ton khi thanh toan thanh cong */
 CREATE OR ALTER PROCEDURE dbo.sp_XacNhanThanhToan
- @MaHoaDon VARCHAR(20), @MaThanhToan VARCHAR(20), @PhuongThuc NVARCHAR(30), @SoTien DECIMAL(18,2)
+ @MaHoaDon VARCHAR(20), @MaThanhToan VARCHAR(20), @PhuongThuc NVARCHAR(30), @SoTien DECIMAL(18,2), @ThanhCong BIT=1
 AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -491,6 +495,15 @@ BEGIN
   IF @TrangThai<>N'ChoThanhToan' THROW 51602,N'Hóa đơn không ở trạng thái chờ thanh toán.',1;
   IF @PhuongThuc NOT IN(N'TienMat',N'ChuyenKhoan') THROW 51603,N'Phương thức thanh toán không hợp lệ.',1;
   IF @SoTien<>@TongTien THROW 51604,N'Số tiền thanh toán phải đúng bằng tổng tiền hóa đơn.',1;
+  IF @ThanhCong=0
+  BEGIN
+   INSERT dbo.ThanhToan(MaThanhToan,PhuongThuc,SoTien,TrangThai,MaHoaDon)
+   VALUES(@MaThanhToan,@PhuongThuc,@SoTien,N'ThatBai',@MaHoaDon);
+   COMMIT; SELECT N'Thanh toán thất bại đã được ghi nhận; tồn kho không thay đổi.' ThongBao; RETURN;
+  END;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietHoaDon c JOIN dbo.Thuoc t WITH(UPDLOCK,HOLDLOCK) ON t.MaThuoc=c.MaThuoc
+   WHERE c.MaHoaDon=@MaHoaDon AND t.TrangThai<>N'DangKinhDoanh')
+   THROW 51606,N'Thuốc đã ngừng kinh doanh, không thể xác nhận thanh toán.',1;
   IF EXISTS(SELECT 1 FROM(SELECT MaLo,SUM(SoLuong) SL FROM dbo.ChiTietHoaDon WHERE MaHoaDon=@MaHoaDon GROUP BY MaLo)x
    JOIN dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK) ON l.MaLo=x.MaLo
    WHERE l.SoLuongTon<x.SL OR l.TrangThai<>N'DangBan' OR l.HanSuDung<=CAST(GETDATE() AS DATE))

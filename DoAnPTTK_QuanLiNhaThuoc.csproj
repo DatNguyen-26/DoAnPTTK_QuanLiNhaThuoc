@@ -168,6 +168,7 @@
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
     <Compile Include="Models\DanhMucViewModels.cs" />
+    <Compile Include="Models\BanHangViewModels.cs" />
     <Compile Include="Models\DonThuoc.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
@@ -344,6 +345,23 @@
     <Content Include="Views\TaiKhoan\Index.cshtml" />
     <Content Include="Views\TaiKhoan\Form.cshtml" />
     <Content Include="Views\TaiKhoan\ResetPassword.cshtml" />
+    <Content Include="Views\KhachHang\Index.cshtml" />
+    <Content Include="Views\KhachHang\Form.cshtml" />
+    <Content Include="Views\KhachHang\Details.cshtml" />
+    <Content Include="Views\TiepNhan\Index.cshtml" />
+    <Content Include="Views\TiepNhan\Form.cshtml" />
+    <Content Include="Views\TiepNhan\Details.cshtml" />
+    <Content Include="Views\DonThuoc\Index.cshtml" />
+    <Content Include="Views\DonThuoc\Form.cshtml" />
+    <Content Include="Views\DonThuoc\Details.cshtml" />
+    <Content Include="Views\BanThuoc\Index.cshtml" />
+    <Content Include="Views\BanThuoc\Create.cshtml" />
+    <Content Include="Views\HoaDon\Index.cshtml" />
+    <Content Include="Views\HoaDon\Details.cshtml" />
+    <Content Include="Views\ThanhToan\Index.cshtml" />
+    <Content Include="Views\ThanhToan\Create.cshtml" />
+    <Content Include="Views\BaoCao\ThongKe.cshtml" />
+    <Content Include="Database\Migrations\20261207_ThanhToanThuLai.sql" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

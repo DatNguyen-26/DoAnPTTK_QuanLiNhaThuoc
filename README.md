@@ -18,8 +18,10 @@ kho (thuốc, lô, nhà cung cấp, nhập thuốc, kiểm kê, điều chỉnh 
 3. Khôi phục NuGet packages nếu Visual Studio yêu cầu.
 4. Trong `Web.config`, sửa connection string tên `QuanLyNhaThuocEntities` cho đúng tên máy chủ SQL Server của bạn
    (giữ nguyên dạng chuỗi Entity Framework, ứng dụng tự lấy phần ProviderConnectionString).
-5. Chạy bằng IIS Express (F5).
-6. Lần đầu trên máy mới (chế độ debug, `debug="true"` trong `Web.config`): bấm "Đặt mật khẩu demo" ở trang đăng nhập.
+5. Nếu database đã được tạo từ phiên bản trước, sao lưu database rồi chạy migration `Database/Migrations/20261207_ThanhToanThuLai.sql`.
+   Migration này cho phép ghi nhận lần thanh toán thất bại rồi thử lại; không xóa dữ liệu. Không chạy lại `QuanLyNhaThuoc.sql` để cập nhật DB hiện có vì script đó DROP và tạo lại các bảng.
+6. Chạy bằng IIS Express (F5).
+7. Lần đầu trên máy mới (chế độ debug, `debug="true"` trong `Web.config`): bấm "Đặt mật khẩu demo" ở trang đăng nhập.
    Nút này chỉ đặt `Demo@123` cho các tài khoản chưa có mật khẩu thật, tài khoản đã có mật khẩu thì không bị ghi đè.
    Khi chạy `debug="false"` nút bị ẩn và chức năng bị vô hiệu, nên phải đặt mật khẩu trước khi chuyển sang Release.
 

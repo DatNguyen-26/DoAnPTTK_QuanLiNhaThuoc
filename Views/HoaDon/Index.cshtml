@@ -1,0 +1,8 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel
+@using System.Data
+@{ ViewBag.Title = Model.Title; }
+<div class="page-heading"><div><div class="breadcrumb-line">Quản lý bán hàng / <strong>Hóa đơn</strong></div><h1>Hóa đơn</h1><p>@Model.Description</p></div></div>
+@Html.Partial("~/Views/Shared/_Alerts.cshtml")
+<section class="content-card"><form method="get" class="table-toolbar"><div><h2>Danh sách hóa đơn</h2><span class="record-count">@(Model.Data == null ? 0 : Model.Data.Rows.Count) bản ghi</span></div><div class="d-flex gap-2"><input class="form-control" name="q" value="@ViewBag.Query" placeholder="Mã, khách hàng hoặc nhân viên" /><select class="form-select" name="status"><option value="">Mọi trạng thái</option>@foreach (var s in new[] { "ChoThanhToan", "DaThanhToan", "Huy" }) { <option value="@s" @(Convert.ToString(ViewBag.Status) == s ? "selected" : "")>@s</option> }</select><button class="btn btn-outline-success">Lọc</button></div></form>
+@if (Model.Data == null || Model.Data.Rows.Count == 0) { <div class="empty-state">@Model.EmptyMessage</div> } else { <div class="table-responsive"><table class="data-table"><thead><tr><th>Mã hóa đơn</th><th>Ngày lập</th><th>Khách hàng</th><th>Nhân viên</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thanh toán</th><th></th></tr></thead><tbody>@foreach (DataRow r in Model.Data.Rows) { <tr><td>@r["MaHoaDon"]</td><td>@Convert.ToDateTime(r["NgayLap"]).ToString("dd/MM/yyyy HH:mm")</td><td>@r["KhachHang"]</td><td>@r["NhanVien"]</td><td>@String.Format("{0:N0} đ", r["TongTien"])</td><td>@r["TrangThai"]</td><td>@(r["TrangThaiThanhToan"] == DBNull.Value ? "—" : r["TrangThaiThanhToan"])</td><td><a href="@Url.Action("Details", new { id = r["MaHoaDon"] })">Chi tiết</a></td></tr> }</tbody></table></div> }
+</section>

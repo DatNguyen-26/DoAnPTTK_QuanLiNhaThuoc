@@ -2,5 +2,9 @@
 {<div class="kho-alert kho-ok">@TempData["Ok"]</div>}
 @if (TempData["Err"] != null)
 {<div class="kho-alert kho-err">@TempData["Err"]</div>}
+@if (TempData["Success"] != null)
+{<div class="kho-alert kho-ok">@TempData["Success"]</div>}
+@if (TempData["Error"] != null)
+{<div class="kho-alert kho-err">@TempData["Error"]</div>}
 @if (ViewBag.Loi != null)
 {<div class="kho-alert kho-err">@ViewBag.Loi</div>}

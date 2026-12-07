@@ -1,0 +1,9 @@
+@model DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel
+@using System.Data
+@{ ViewBag.Title = Model.Title; }
+<div class="page-heading"><div><div class="breadcrumb-line">Quản lý bán hàng / <strong>Khách hàng</strong></div><h1>Khách hàng</h1><p>@Model.Description</p></div><a class="btn btn-success" href="@Url.Action("Create")">Thêm khách hàng</a></div>
+@Html.Partial("~/Views/Shared/_Alerts.cshtml")
+<section class="content-card"><form method="get" class="table-toolbar"><div><h2>Danh sách khách hàng</h2><span class="record-count">@(Model.Data == null ? 0 : Model.Data.Rows.Count) bản ghi</span></div><div class="d-flex gap-2"><input class="form-control" name="q" value="@ViewBag.Query" placeholder="Tên, mã hoặc số điện thoại" /><button class="btn btn-outline-success">Tìm</button></div></form>
+@if (Model.Data == null || Model.Data.Rows.Count == 0) { <div class="empty-state">@Model.EmptyMessage</div> }
+else { <div class="table-responsive"><table class="data-table"><thead><tr><th>Mã</th><th>Khách hàng</th><th>Điện thoại</th><th>Địa chỉ</th><th>Hóa đơn</th><th></th></tr></thead><tbody>@foreach (DataRow r in Model.Data.Rows) { <tr><td>@r["MaKH"]</td><td>@r["TenKH"]</td><td>@(r["SoDienThoai"] == DBNull.Value ? "—" : r["SoDienThoai"])</td><td>@(r["DiaChi"] == DBNull.Value ? "—" : r["DiaChi"])</td><td>@r["SoHoaDon"]</td><td><a href="@Url.Action("Details", new { id = r["MaKH"] })">Chi tiết</a> · <a href="@Url.Action("Edit", new { id = r["MaKH"] })">Sửa</a> · @using (Html.BeginForm("Delete", "KhachHang", new { id = r["MaKH"] }, FormMethod.Post, new { style = "display:inline", onsubmit = "return confirm('Xóa khách hàng này?')" })) { @Html.AntiForgeryToken()<button class="btn btn-link text-danger p-0">Xóa</button> }</td></tr> }</tbody></table></div> }
+</section>
