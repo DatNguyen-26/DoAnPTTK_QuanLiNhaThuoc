@@ -140,8 +140,9 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
 
         private static bool Trung(SqlConnection c, SqlTransaction tx, ThuocFormViewModel m, string maLoaiTru)
         {
+            // Khóa khi kiểm tra trùng để 2 người cùng thêm 1 thuốc không cùng lọt qua.
             return Count(c, tx,
-                "SELECT COUNT(*) FROM dbo.Thuoc WHERE TenThuoc = @ten AND ISNULL(HamLuong, N'') = @hl AND ISNULL(DangBaoChe, N'') = @dbc AND MaThuoc <> @ma",
+                "SELECT COUNT(*) FROM dbo.Thuoc WITH (UPDLOCK, HOLDLOCK) WHERE TenThuoc = @ten AND ISNULL(HamLuong, N'') = @hl AND ISNULL(DangBaoChe, N'') = @dbc AND MaThuoc <> @ma",
                 P("@ten", SqlDbType.NVarChar, 200, m.TenThuoc.Trim()),
                 P("@hl", SqlDbType.NVarChar, 100, (m.HamLuong ?? "").Trim()),
                 P("@dbc", SqlDbType.NVarChar, 100, (m.DangBaoChe ?? "").Trim()),

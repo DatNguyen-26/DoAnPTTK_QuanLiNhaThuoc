@@ -15,6 +15,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
     {
         private static readonly string[] TrangThaiHopLe = { "HoatDong", "Khoa" };
         private const string TrungTen = "Tên đăng nhập đã tồn tại hoặc nhân viên này đã có tài khoản.";
+        private const string NvNghiLam = "Nhân viên đã nghỉ làm, không thể kích hoạt hoặc mở khóa tài khoản.";
 
         public ActionResult Index(string q)
         {
@@ -44,6 +45,8 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         {
             m.IsEdit = false;
             if (string.IsNullOrWhiteSpace(m.MaNV)) ModelState.AddModelError("MaNV", "Chọn nhân viên.");
+            if (string.IsNullOrWhiteSpace(m.TenDangNhap) && ModelState.IsValidField("TenDangNhap"))
+                ModelState.AddModelError("TenDangNhap", "Nhập tên đăng nhập.");
             var pw = CheckPassword(m.MatKhau, m.XacNhanMatKhau, m.TenDangNhap);
             if (pw != null) ModelState.AddModelError("MatKhau", pw);
             if (!ModelState.IsValid) return View("Form", FillNv(m));
@@ -86,6 +89,8 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         public ActionResult Edit(TaiKhoanFormViewModel m)
         {
             m.IsEdit = true;
+            if (string.IsNullOrWhiteSpace(m.TenDangNhap) && ModelState.IsValidField("TenDangNhap"))
+                ModelState.AddModelError("TenDangNhap", "Nhập tên đăng nhập.");
             if (Array.IndexOf(TrangThaiHopLe, m.TrangThai) < 0) ModelState.AddModelError("TrangThai", "Trạng thái không hợp lệ.");
             var me = CurrentUser.Get(HttpContext);
             if (me != null && me.MaTaiKhoan == m.MaTaiKhoan && m.TrangThai == "Khoa")
@@ -95,6 +100,12 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
             var ten = m.TenDangNhap.Trim();
             var err = RunTx((c, tx) =>
             {
+                if (m.TrangThai == "HoatDong")
+                {
+                    var st = NvTrangThai(c, tx, m.MaTaiKhoan);
+                    if (st != null && st != "DangLam") return NvNghiLam;
+                }
+
                 var n = ExecN(c, tx, "UPDATE dbo.TaiKhoan SET TenDangNhap = @u, TrangThai = @tt WHERE MaTaiKhoan = @ma",
                     P("@u", SqlDbType.VarChar, 100, ten),
                     P("@tt", SqlDbType.NVarChar, 20, m.TrangThai),
@@ -131,7 +142,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 return n == 0 ? "Không tìm thấy tài khoản." : null;
             });
             if (err != null) { ModelState.AddModelError("", err); return View(m); }
-            Ok("Đã đặt lại mật khẩu cho " + m.TenDangNhap + ".");
+            Ok("Đã đặt lại mật khẩu cho " + m.TenDangNhap + ". Phiên đăng nhập cũ của tài khoản này sẽ bị thu hồi.");
             return RedirectToAction("Index");
         }
 
@@ -144,10 +155,22 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
 
             var err = RunTx((c, tx) =>
             {
-                var n = ExecN(c, tx,
-                    "UPDATE dbo.TaiKhoan SET TrangThai = CASE TrangThai WHEN N'HoatDong' THEN N'Khoa' ELSE N'HoatDong' END WHERE MaTaiKhoan = @id",
+                var hienTai = Scalar(c, tx,
+                    "SELECT TrangThai FROM dbo.TaiKhoan WITH (UPDLOCK, HOLDLOCK) WHERE MaTaiKhoan = @id",
+                    P("@id", SqlDbType.VarChar, 20, id ?? "")) as string;
+                if (hienTai == null) return "Không tìm thấy tài khoản.";
+
+                var moi = hienTai == "HoatDong" ? "Khoa" : "HoatDong";
+                if (moi == "HoatDong")
+                {
+                    var st = NvTrangThai(c, tx, id);
+                    if (st != null && st != "DangLam") return NvNghiLam;
+                }
+
+                ExecN(c, tx, "UPDATE dbo.TaiKhoan SET TrangThai = @tt WHERE MaTaiKhoan = @id",
+                    P("@tt", SqlDbType.NVarChar, 20, moi),
                     P("@id", SqlDbType.VarChar, 20, id));
-                return n == 0 ? "Không tìm thấy tài khoản." : null;
+                return null;
             });
             if (err != null) Fail(err); else Ok("Đã đổi trạng thái tài khoản " + id + ".");
             return RedirectToAction("Index");
@@ -177,6 +200,14 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
             if (pw != confirm) return "Mật khẩu nhập lại không khớp.";
             if (!string.IsNullOrEmpty(user) && pw.Equals(user.Trim(), StringComparison.OrdinalIgnoreCase)) return "Mật khẩu không được trùng tên đăng nhập.";
             return null;
+        }
+
+        /// <summary>Trạng thái nhân viên của tài khoản (DangLam/NgungLam); null nếu không tìm thấy tài khoản.</summary>
+        private static string NvTrangThai(SqlConnection c, SqlTransaction tx, string maTaiKhoan)
+        {
+            return Scalar(c, tx,
+                "SELECT n.TrangThai FROM dbo.TaiKhoan t JOIN dbo.NhanVien n ON n.MaNV = t.MaNV WHERE t.MaTaiKhoan = @id",
+                P("@id", SqlDbType.VarChar, 20, maTaiKhoan ?? "")) as string;
         }
 
         private TaiKhoanFormViewModel FillNv(TaiKhoanFormViewModel m)

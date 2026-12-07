@@ -124,9 +124,19 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 // Lấy mã thuốc từ DB, không tin giá trị gửi lên.
                 var maThuoc = Scalar(c, tx, "SELECT MaThuoc FROM dbo.LoThuoc WITH (UPDLOCK) WHERE MaLo = @lo", P("@lo", SqlDbType.VarChar, 20, m.MaLo)) as string;
                 if (maThuoc == null) return "Lô thuốc không tồn tại.";
-                if (Count(c, tx, "SELECT COUNT(*) FROM dbo.LoThuoc WHERE MaThuoc = @t AND SoLo = @s AND MaLo <> @lo",
+                if (Count(c, tx, "SELECT COUNT(*) FROM dbo.LoThuoc WITH (UPDLOCK, HOLDLOCK) WHERE MaThuoc = @t AND SoLo = @s AND MaLo <> @lo",
                         P("@t", SqlDbType.VarChar, 20, maThuoc), P("@s", SqlDbType.VarChar, 50, soLo), P("@lo", SqlDbType.VarChar, 20, m.MaLo)) > 0)
                     return "Thuốc này đã có lô số " + soLo + ".";
+
+                // Đặt lô sang Đang bán: thuốc phải còn kinh doanh, lô hư hỏng không được bán lại.
+                if (m.TrangThai == "DangBan")
+                {
+                    var ttThuoc = Scalar(c, tx, "SELECT TrangThai FROM dbo.Thuoc WHERE MaThuoc = @t", P("@t", SqlDbType.VarChar, 20, maThuoc)) as string;
+                    if (ttThuoc != "DangKinhDoanh") return "Thuốc đã ngừng kinh doanh, không thể đặt lô ở trạng thái Đang bán.";
+                    var ttCu = Scalar(c, tx, "SELECT TrangThai FROM dbo.LoThuoc WHERE MaLo = @lo", P("@lo", SqlDbType.VarChar, 20, m.MaLo)) as string;
+                    if (ttCu == "HuHong") return "Lô hư hỏng không thể chuyển lại Đang bán.";
+                }
+
                 ExecN(c, tx,
                     "UPDATE dbo.LoThuoc SET SoLo = @s, HanSuDung = @h, TrangThai = @tt, ViTriLuuTru = @vt WHERE MaLo = @lo",
                     P("@s", SqlDbType.VarChar, 50, soLo),

@@ -346,7 +346,13 @@ BEGIN
    THROW 51001,N'Phiếu nhập không tồn tại hoặc không ở trạng thái chờ xác nhận.',1;
   IF NOT EXISTS(SELECT 1 FROM dbo.ChiTietPhieuNhap WHERE MaPhieuNhap=@MaPhieuNhap)
    THROW 51002,N'Phiếu nhập chưa có chi tiết thuốc.',1;
-  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuNhap c JOIN dbo.LoThuoc l ON l.MaLo=c.MaLo AND l.MaThuoc=c.MaThuoc
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuNhap WHERE MaPhieuNhap=@MaPhieuNhap
+            AND (SoLuongNhap<=0 OR DonGiaNhap<0 OR ThanhTien<>SoLuongNhap*DonGiaNhap))
+   THROW 51004,N'Chi tiết phiếu nhập có số lượng, đơn giá hoặc thành tiền không hợp lệ.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuNhap c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc
+            WHERE c.MaPhieuNhap=@MaPhieuNhap AND t.TrangThai<>N'DangKinhDoanh')
+   THROW 51005,N'Phiếu nhập có thuốc đã ngừng kinh doanh.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuNhap c JOIN dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK) ON l.MaLo=c.MaLo AND l.MaThuoc=c.MaThuoc
             WHERE c.MaPhieuNhap=@MaPhieuNhap AND (l.TrangThai<>N'DangBan' OR l.HanSuDung<=CAST(GETDATE() AS DATE)))
    THROW 51003,N'Lô thuốc không hợp lệ, đã hết hạn hoặc không ở trạng thái được nhập.',1;
   UPDATE l SET SoLuongTon=SoLuongTon+x.TongSL
@@ -357,7 +363,6 @@ BEGIN
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH
 END;
 GO
-
 /* SP 2: Gui phieu kiem ke lan dau hoac gui lai sau khi bi tra */
 CREATE OR ALTER PROCEDURE dbo.sp_GuiPhieuKiemKe @MaPhieuKiemKe VARCHAR(20)
 AS
@@ -365,6 +370,9 @@ BEGIN
  SET NOCOUNT ON;
  IF NOT EXISTS(SELECT 1 FROM dbo.ChiTietKiemKe WHERE MaPhieuKiemKe=@MaPhieuKiemKe)
   THROW 51101,N'Phiếu kiểm kê chưa có chi tiết.',1;
+ IF EXISTS(SELECT 1 FROM dbo.ChiTietKiemKe WHERE MaPhieuKiemKe=@MaPhieuKiemKe
+           AND (SoLuongThucTe<0 OR TinhTrang NOT IN(N'Tot',N'HuHong',N'HetHan') OR ChenhLech<>SoLuongThucTe-SoLuongHeThong))
+  THROW 51103,N'Phiếu kiểm kê còn dòng có số lượng hoặc tình trạng không hợp lệ.',1;
  UPDATE dbo.PhieuKiemKe SET TrangThai=N'ChoDuyet',NgayGui=SYSDATETIME(),MaNVDuyet=NULL,NgayDuyet=NULL,LyDoTraLai=NULL
  WHERE MaPhieuKiemKe=@MaPhieuKiemKe AND TrangThai IN(N'Nhap',N'YeuCauKiemTraLai') AND DaDieuChinh=0;
  IF @@ROWCOUNT=0 THROW 51102,N'Phiếu không ở trạng thái Nháp/Yêu cầu kiểm tra lại hoặc đã điều chỉnh.',1;
@@ -404,7 +412,7 @@ BEGIN
    THROW 51301,N'Nhân viên không có quyền điều chỉnh tồn kho.',1;
   IF NOT EXISTS(SELECT 1 FROM dbo.PhieuKiemKe WITH(UPDLOCK,HOLDLOCK) WHERE MaPhieuKiemKe=@MaPhieuKiemKe AND TrangThai=N'DaDuyet' AND DaDieuChinh=0)
    THROW 51302,N'Phiếu chưa được duyệt hoặc đã điều chỉnh trước đó.',1;
-  IF EXISTS(SELECT 1 FROM dbo.ChiTietKiemKe c JOIN dbo.LoThuoc l ON l.MaLo=c.MaLo
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietKiemKe c JOIN dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK) ON l.MaLo=c.MaLo
             WHERE c.MaPhieuKiemKe=@MaPhieuKiemKe AND l.SoLuongTon<>c.SoLuongHeThong)
    THROW 51303,N'Tồn kho đã thay đổi sau khi lập phiếu. Cần kiểm tra lại.',1;
   INSERT dbo.LichSuDieuChinhTonKho(MaLo,MaNV,MaPhieuKiemKe,SoLuongTruoc,SoLuongSau,ChenhLech,LyDo)
@@ -414,12 +422,19 @@ BEGIN
   WHERE c.MaPhieuKiemKe=@MaPhieuKiemKe AND c.SoLuongThucTe<>l.SoLuongTon;
   UPDATE l SET SoLuongTon=c.SoLuongThucTe FROM dbo.LoThuoc l JOIN dbo.ChiTietKiemKe c ON c.MaLo=l.MaLo
   WHERE c.MaPhieuKiemKe=@MaPhieuKiemKe;
+  /* Đồng bộ trạng thái lô theo tình trạng thực tế; tình trạng Tốt KHÔNG tự chuyển lô về Đang bán */
+  UPDATE l SET TrangThai=CASE
+    WHEN c.TinhTrang=N'HuHong' THEN N'HuHong'
+    WHEN c.TinhTrang=N'HetHan' OR l.HanSuDung<=CAST(GETDATE() AS DATE)
+         THEN CASE WHEN l.TrangThai=N'HuHong' THEN l.TrangThai ELSE N'HetHan' END
+    ELSE l.TrangThai END
+  FROM dbo.LoThuoc l JOIN dbo.ChiTietKiemKe c ON c.MaLo=l.MaLo
+  WHERE c.MaPhieuKiemKe=@MaPhieuKiemKe;
   UPDATE dbo.PhieuKiemKe SET DaDieuChinh=1 WHERE MaPhieuKiemKe=@MaPhieuKiemKe;
   COMMIT; SELECT N'Điều chỉnh tồn kho thành công.' ThongBao;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH
 END;
 GO
-
 /* SP 5: Tiep nhan khach hang kem danh sach nhieu thuoc */
 CREATE OR ALTER PROCEDURE dbo.sp_TiepNhanKhachHang
  @MaPhieuTiepNhan VARCHAR(20), @MaKH VARCHAR(20)=NULL, @MaNV VARCHAR(20),

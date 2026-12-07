@@ -26,6 +26,21 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
                 return;
             }
 
+            // Kiểm tra lại trạng thái tài khoản/nhân viên/vai trò/mật khẩu ở MỖI request,
+            // để tài khoản bị khóa, nhân viên nghỉ việc hoặc đổi quyền không dùng tiếp phiên cũ.
+            var reason = CurrentUser.Revalidate(filterContext.HttpContext, user);
+            if (reason != null)
+            {
+                CurrentUser.SignOut(filterContext.HttpContext);
+                filterContext.Result = new RedirectToRouteResult(new RouteValueDictionary(new
+                {
+                    controller = "Account",
+                    action = "Login",
+                    reason = reason
+                }));
+                return;
+            }
+
             var id = Convert.ToString(filterContext.RouteData.Values["id"]);
             if (!AccessPolicy.CanAccess(user.Role, action.ControllerDescriptor.ControllerName, action.ActionName, id))
             {

@@ -79,10 +79,15 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         }
 
         [AllowAnonymous]
-        public ActionResult Login(string returnUrl)
+        public ActionResult Login(string returnUrl, string reason)
         {
             if (CurrentUser.Get(HttpContext) != null) return RedirectToAction("Index", "BaoCao");
             if (StoreAccountController.Get(HttpContext) != null) return RedirectToAction("Index", "Storefront");
+
+            // Lý do bị đưa về trang đăng nhập (do AppAuthorize thu hồi phiên). Chỉ nhận mã cố định, không in lại chuỗi người dùng gửi.
+            var message = ReasonMessage(reason);
+            if (message != null) ModelState.AddModelError("", message);
+
             return View(new LoginViewModel { ReturnUrl = returnUrl });
         }
 
@@ -175,7 +180,8 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 MaNV = Convert.ToString(row["MaNV"]),
                 HoTen = Convert.ToString(row["TenNV"]),
                 VaiTro = Convert.ToString(row["VaiTro"]),
-                Role = role
+                Role = role,
+                PwdStamp = hash
             });
 
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl)) return Redirect(model.ReturnUrl);
@@ -187,6 +193,17 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         {
             CurrentUser.SignOut(HttpContext);
             return RedirectToAction("Login");
+        }
+
+        private static string ReasonMessage(string reason)
+        {
+            switch (reason)
+            {
+                case "khoa": return "Tài khoản đã bị khóa hoặc nhân viên đã nghỉ làm. Vui lòng liên hệ quản lý.";
+                case "vaitro": return "Vai trò của tài khoản chưa được cấu hình. Vui lòng liên hệ quản lý.";
+                case "matkhau": return "Mật khẩu đã được thay đổi. Vui lòng đăng nhập lại.";
+                default: return null;
+            }
         }
 
         // Khóa theo cả tên đăng nhập và IP: người lạ gõ sai không khóa được tài khoản của người khác ở máy khác.

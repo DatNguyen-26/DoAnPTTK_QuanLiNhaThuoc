@@ -12,10 +12,12 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
         private static readonly AppRole[] Stock = { AppRole.QuanLy, AppRole.Kho };
 
         // Thứ tự xét: "controller:id" -> "controller/action" -> "controller".
-        // Không có luật = mọi người đã đăng nhập đều vào được.
+        // MẶC ĐỊNH TỪ CHỐI: controller/action chưa có luật thì không ai được vào.
+        // Thêm controller mới thì BẮT BUỘC khai báo luật ở đây.
         private static readonly Dictionary<string, AppRole[]> Rules = new Dictionary<string, AppRole[]>(StringComparer.OrdinalIgnoreCase)
         {
             { "home", All },
+            { "account", All },                      // Logout; Login/Register đã có [AllowAnonymous]
             { "baocao", All },
             { "baocao/thongke", Manager },          // báo cáo doanh thu: chỉ quản lý
 
@@ -24,6 +26,10 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
             { "banthuoc", Sales }, { "hoadon", Sales }, { "thanhtoan", Sales },
             { "onlineorders", Sales },
             { "prescriptionreview", Pharmacists },
+
+            // Trang khách hàng online: khách dùng phiên riêng, action thực tế đã có [AllowAnonymous].
+            // Khai báo rõ ở đây để nhân viên đã đăng nhập không bị chặn nhầm.
+            { "storefront", All }, { "storeaccount", All }, { "prescriptionrequest", All },
 
             // Danh mục & kho (phần của Đăng)
             { "thuoc/index", All },                  // ai cũng được tra cứu thuốc
@@ -37,18 +43,22 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Security
 
             // Màn hình đọc cũ (Module/Index/{id}): phân quyền theo id
             { "module:taikhoan", Manager },
+            { "module:nhanvien", Manager },
             { "module:thuoc", All },
             { "module", Stock }                      // lot, nhacungcap, nhapthuoc, kiemke, dieuchinh
         };
 
         public static bool CanAccess(AppRole role, string controller, string action, string id = null)
         {
+            if (role == AppRole.None) return false;
+
             AppRole[] allowed;
             if ((!string.IsNullOrEmpty(id) && Rules.TryGetValue(controller + ":" + id, out allowed)) ||
                 Rules.TryGetValue(controller + "/" + action, out allowed) ||
                 Rules.TryGetValue(controller, out allowed))
                 return Array.IndexOf(allowed, role) >= 0;
-            return role != AppRole.None;
+
+            return false; // mặc định từ chối
         }
     }
 }
