@@ -554,3 +554,213 @@ SELECT t.MaThuoc,t.TenThuoc,l.MaLo,l.SoLo,l.HanSuDung,l.SoLuongTon,
 FROM dbo.Thuoc t JOIN dbo.LoThuoc l ON l.MaThuoc=t.MaThuoc
 WHERE l.SoLuongTon>0 AND l.HanSuDung<=DATEADD(DAY,90,CAST(GETDATE() AS DATE));
 GO
+
+/* ===== PHAN BO SUNG V6 - GIU NGUYEN TOAN BO SQL GOC PHIA TREN =====
+CANH BAO: Chay tu dau file se DROP bang va xoa du lieu cu.
+Neu da co database, chi chon tu dong USE QuanLyNhaThuoc ngay sau chu thich nay den het file va Execute.
+Sao luu database truoc khi chay. Du lieu bo sung chi dung cho demo.
+*/
+
+/* CapNhat_NghiepVu_V4.sql */
+-- CHAY TREN DATABASE DO AN SAU KHI SAO LUU. Khong xoa bang hay du lieu.
+USE QuanLyNhaThuoc;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_LapHoaDon
+ @MaPhieuTiepNhan VARCHAR(20), @MaNV VARCHAR(20), @MaHoaDon VARCHAR(20) OUTPUT
+AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @MaThuoc VARCHAR(20),@SoLuongCan INT,@ConCan INT,@MaLo VARCHAR(20),@Ton INT,@Lay INT,
+         @DonGia DECIMAL(18,2),@Tong DECIMAL(18,2)=0,@MaCTHD VARCHAR(20);
+ BEGIN TRY
+  BEGIN TRAN;
+  IF NOT EXISTS(SELECT 1 FROM dbo.PhieuTiepNhan WITH(UPDLOCK,HOLDLOCK) WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan AND TrangThai=N'DaXacNhan')
+   THROW 51501,N'Phiếu tiếp nhận chưa xác nhận hoặc không tồn tại.',1;
+  IF EXISTS(SELECT 1 FROM dbo.HoaDon WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan) THROW 51502,N'Phiếu tiếp nhận đã được lập hóa đơn.',1;
+  IF NOT EXISTS(SELECT 1 FROM dbo.NhanVien WHERE MaNV=@MaNV AND TrangThai=N'DangLam' AND VaiTro IN(N'QuanLy',N'NhanVienBanHang',N'DuocSi')) THROW 51505,N'Nhân viên không có quyền bán thuốc.',1;
+  IF NOT EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan) THROW 51506,N'Phiếu không có thuốc.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.TrangThai<>N'DangKinhDoanh') THROW 51507,N'Có thuốc đã ngừng kinh doanh.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc
+   WHERE c.MaPhieuTiepNhan=@MaPhieuTiepNhan AND t.LaThuocKeDon=1 AND NOT EXISTS(
+    SELECT 1 FROM dbo.DonThuoc d JOIN dbo.ChiTietDonThuoc dd ON dd.MaDonThuoc=d.MaDonThuoc
+    WHERE d.MaPhieuTiepNhan=@MaPhieuTiepNhan AND d.TrangThai=N'DaXacMinh' AND dd.MaThuoc=c.MaThuoc AND dd.SoLuong>=c.SoLuongYeuCau))
+   THROW 51503,N'Có thuốc kê đơn nhưng chưa có thông tin đơn thuốc tương ứng.',1;
+  SET @MaHoaDon=CONCAT('HD',RIGHT(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''),18));
+  INSERT dbo.HoaDon(MaHoaDon,TongTien,TrangThai,MaKH,MaNV,MaPhieuTiepNhan)
+  SELECT @MaHoaDon,0,N'ChoThanhToan',MaKH,@MaNV,MaPhieuTiepNhan FROM dbo.PhieuTiepNhan WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan;
+  DECLARE cur CURSOR LOCAL FAST_FORWARD FOR SELECT MaThuoc,SoLuongYeuCau FROM dbo.ChiTietPhieuTiepNhan WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan ORDER BY MaThuoc;
+  OPEN cur; FETCH NEXT FROM cur INTO @MaThuoc,@SoLuongCan;
+  WHILE @@FETCH_STATUS=0
+  BEGIN
+   SET @ConCan=@SoLuongCan; SELECT @DonGia=DonGiaBan FROM dbo.Thuoc WHERE MaThuoc=@MaThuoc;
+   WHILE @ConCan>0
+   BEGIN
+    SET @MaLo=NULL; SET @Ton=0;
+    SELECT TOP(1) @MaLo=l.MaLo,@Ton=l.SoLuongTon-ISNULL(x.DaPhanBo,0)
+    FROM dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK)
+    OUTER APPLY (SELECT SUM(c.SoLuong) DaPhanBo FROM dbo.ChiTietHoaDon c WHERE c.MaHoaDon=@MaHoaDon AND c.MaLo=l.MaLo) x
+    WHERE l.MaThuoc=@MaThuoc AND l.TrangThai=N'DangBan' AND l.HanSuDung>CAST(GETDATE() AS DATE) AND l.SoLuongTon>ISNULL(x.DaPhanBo,0)
+    ORDER BY l.HanSuDung,l.MaLo;
+    IF @MaLo IS NULL THROW 51504,N'Tồn kho không đủ hoặc không còn lô hợp lệ để bán.',1;
+    SET @Lay=CASE WHEN @Ton>=@ConCan THEN @ConCan ELSE @Ton END;
+    SET @MaCTHD=CONCAT('CT',RIGHT(REPLACE(CONVERT(VARCHAR(36),NEWID()),'-',''),18));
+    INSERT dbo.ChiTietHoaDon VALUES(@MaCTHD,@Lay,@DonGia,@Lay*@DonGia,@MaHoaDon,@MaThuoc,@MaLo);
+    SET @Tong+=@Lay*@DonGia; SET @ConCan-=@Lay;
+   END;
+   FETCH NEXT FROM cur INTO @MaThuoc,@SoLuongCan;
+  END;
+  CLOSE cur; DEALLOCATE cur;
+  UPDATE dbo.HoaDon SET TongTien=@Tong WHERE MaHoaDon=@MaHoaDon;
+  UPDATE dbo.PhieuTiepNhan SET TrangThai=N'DaLapHoaDon' WHERE MaPhieuTiepNhan=@MaPhieuTiepNhan;
+  COMMIT; SELECT @MaHoaDon MaHoaDon,@Tong TongTien,N'Lập hóa đơn thành công, chờ thanh toán.' ThongBao;
+ END TRY BEGIN CATCH
+  IF CURSOR_STATUS('local','cur')>=0 CLOSE cur;
+  IF CURSOR_STATUS('local','cur')>-3 DEALLOCATE cur;
+  IF @@TRANCOUNT>0 ROLLBACK; THROW;
+ END CATCH
+END;
+GO
+
+/* SP 7: Xac nhan thanh toan, chi tru ton khi thanh toan thanh cong */
+CREATE OR ALTER PROCEDURE dbo.sp_XacNhanThanhToan
+ @MaHoaDon VARCHAR(20), @MaThanhToan VARCHAR(20), @PhuongThuc NVARCHAR(30), @SoTien DECIMAL(18,2), @ThanhCong BIT=1
+AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ BEGIN TRY
+  BEGIN TRAN;
+  DECLARE @TongTien DECIMAL(18,2),@TrangThai NVARCHAR(30);
+  SELECT @TongTien=TongTien,@TrangThai=TrangThai FROM dbo.HoaDon WITH(UPDLOCK,HOLDLOCK) WHERE MaHoaDon=@MaHoaDon;
+  IF @TongTien IS NULL THROW 51601,N'Không tìm thấy hóa đơn.',1;
+  IF @TrangThai<>N'ChoThanhToan' THROW 51602,N'Hóa đơn không ở trạng thái chờ thanh toán.',1;
+  IF @PhuongThuc NOT IN(N'TienMat',N'ChuyenKhoan') THROW 51603,N'Phương thức thanh toán không hợp lệ.',1;
+  IF @SoTien<>@TongTien THROW 51604,N'Số tiền thanh toán phải đúng bằng tổng tiền hóa đơn.',1;
+  IF @ThanhCong IS NULL THROW 51606,N'Phải xác nhận kết quả giao dịch.',1;
+  IF @ThanhCong=0
+  BEGIN
+   INSERT dbo.ThanhToan(MaThanhToan,PhuongThuc,SoTien,TrangThai,MaHoaDon) VALUES(@MaThanhToan,@PhuongThuc,@SoTien,N'ThatBai',@MaHoaDon);
+   COMMIT; SELECT N'Thanh toán thất bại; tồn kho không thay đổi.' ThongBao; RETURN;
+  END;
+  IF NOT EXISTS(SELECT 1 FROM dbo.ChiTietHoaDon WHERE MaHoaDon=@MaHoaDon) THROW 51607,N'Hóa đơn không có chi tiết.',1;
+  IF EXISTS(SELECT 1 FROM dbo.ChiTietHoaDon c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc WHERE c.MaHoaDon=@MaHoaDon AND t.TrangThai<>N'DangKinhDoanh') THROW 51608,N'Có thuốc đã ngừng kinh doanh.',1;
+  IF EXISTS(SELECT 1 FROM(SELECT MaLo,SUM(SoLuong) SL FROM dbo.ChiTietHoaDon WHERE MaHoaDon=@MaHoaDon GROUP BY MaLo)x
+   JOIN dbo.LoThuoc l WITH(UPDLOCK,HOLDLOCK) ON l.MaLo=x.MaLo
+   WHERE l.SoLuongTon<x.SL OR l.TrangThai<>N'DangBan' OR l.HanSuDung<=CAST(GETDATE() AS DATE))
+   THROW 51605,N'Lô thuốc không đủ tồn kho hoặc không còn điều kiện bán.',1;
+  INSERT dbo.ThanhToan(MaThanhToan,PhuongThuc,SoTien,TrangThai,MaHoaDon)
+  VALUES(@MaThanhToan,@PhuongThuc,@SoTien,N'ThanhCong',@MaHoaDon);
+  UPDATE l SET SoLuongTon=SoLuongTon-x.SL FROM dbo.LoThuoc l
+  JOIN(SELECT MaLo,SUM(SoLuong) SL FROM dbo.ChiTietHoaDon WHERE MaHoaDon=@MaHoaDon GROUP BY MaLo)x ON x.MaLo=l.MaLo;
+  UPDATE dbo.HoaDon SET TrangThai=N'DaThanhToan' WHERE MaHoaDon=@MaHoaDon;
+  UPDATE p SET TrangThai=N'DaHoanThanh' FROM dbo.PhieuTiepNhan p JOIN dbo.HoaDon h ON h.MaPhieuTiepNhan=p.MaPhieuTiepNhan WHERE h.MaHoaDon=@MaHoaDon AND p.LaDonTrucTuyen=0;
+  COMMIT; SELECT N'Thanh toán thành công; hóa đơn đã xác nhận và tồn kho đã giảm.' ThongBao;
+ END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH
+END;
+GO
+
+/* BoSungThuoc_Demo.sql */
+-- CHI DUNG TREN DATABASE DEMO DO AN. Gia va ton kho gia lap, khong dung de ban thuoc that.
+USE QuanLyNhaThuoc;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.Thuoc WHERE TenThuoc=N'Oresol 245 DHG')
+BEGIN
+ IF EXISTS (SELECT 1 FROM dbo.Thuoc WHERE MaThuoc='THUOC101') THROW 50001, N'Mã thuốc demo bị trùng; đổi mã trước khi chạy.', 1;
+ INSERT dbo.Thuoc(MaThuoc,TenThuoc,HamLuong,DangBaoChe,DonViTinh,DonGiaBan,NhaSanXuat,LaThuocKeDon)
+ VALUES('THUOC101',N'Oresol 245 DHG',N'4,1g/gói',N'Bột pha uống',N'Gói',3500,N'DHG Pharma',0);
+ INSERT dbo.LoThuoc(MaLo,SoLo,HanSuDung,SoLuongTon,TrangThai,MaThuoc,ViTriLuuTru)
+ VALUES('LODEMO101','DEMO-101','2028-12-31',60,N'DangBan','THUOC101',N'Kệ demo');
+END;
+IF NOT EXISTS (SELECT 1 FROM dbo.Thuoc WHERE TenThuoc=N'Smecta 3g')
+BEGIN
+ IF EXISTS (SELECT 1 FROM dbo.Thuoc WHERE MaThuoc='THUOC102') THROW 50001, N'Mã thuốc demo bị trùng; đổi mã trước khi chạy.', 1;
+ INSERT dbo.Thuoc(MaThuoc,TenThuoc,HamLuong,DangBaoChe,DonViTinh,DonGiaBan,NhaSanXuat,LaThuocKeDon)
+ VALUES('THUOC102',N'Smecta 3g',N'3g',N'Bột pha hỗn dịch uống',N'Gói',6000,N'Ipsen',0);
+ INSERT dbo.LoThuoc(MaLo,SoLo,HanSuDung,SoLuongTon,TrangThai,MaThuoc,ViTriLuuTru)
+ VALUES('LODEMO102','DEMO-102','2028-12-31',60,N'DangBan','THUOC102',N'Kệ demo');
+END;
+IF NOT EXISTS (SELECT 1 FROM dbo.Thuoc WHERE TenThuoc=N'Clanoz 10mg')
+BEGIN
+ IF EXISTS (SELECT 1 FROM dbo.Thuoc WHERE MaThuoc='THUOC103') THROW 50001, N'Mã thuốc demo bị trùng; đổi mã trước khi chạy.', 1;
+ INSERT dbo.Thuoc(MaThuoc,TenThuoc,HamLuong,DangBaoChe,DonViTinh,DonGiaBan,NhaSanXuat,LaThuocKeDon)
+ VALUES('THUOC103',N'Clanoz 10mg',N'10mg',N'Viên nén',N'Viên',2500,N'DHG Pharma',1);
+ INSERT dbo.LoThuoc(MaLo,SoLo,HanSuDung,SoLuongTon,TrangThai,MaThuoc,ViTriLuuTru)
+ VALUES('LODEMO103','DEMO-103','2028-12-31',60,N'DangBan','THUOC103',N'Kệ demo');
+END;
+COMMIT;
+SELECT MaThuoc,TenThuoc,DonGiaBan FROM dbo.Thuoc ORDER BY MaThuoc;
+GO
+
+/* BoSungThuoc_V6.sql */
+-- DỮ LIỆU GIẢ LẬP CHO ĐỒ ÁN, KHÔNG DÙNG CHO NHÀ THUỐC THỰC TẾ.
+-- Cờ kê đơn = 1 áp dụng thận trọng cho mặt hàng chưa xác minh phân loại chính thức.
+-- Không cập nhật hoặc xóa bản ghi hiện có; chạy lại không nhân đôi.
+USE QuanLyNhaThuoc;
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+DECLARE @Demo TABLE (Ma VARCHAR(20) PRIMARY KEY, Ten NVARCHAR(200), Ham NVARCHAR(100), Dang NVARCHAR(100), DVT NVARCHAR(50), Gia DECIMAL(18,2), Rx BIT, Ton INT, DaysToExpiry INT);
+INSERT @Demo VALUES
+('THUOC104',N'Ibuprofen 200mg',N'200mg',N'Viên nén',N'Viên',2000,1,100,540),
+('THUOC105',N'Naproxen 250mg',N'250mg',N'Viên nén',N'Viên',3500,1,60,540),
+('THUOC106',N'Diclofenac 50mg',N'50mg',N'Viên nén',N'Viên',3000,1,70,540),
+('THUOC107',N'Paracetamol 250mg',N'250mg',N'Bột uống',N'Gói',2500,0,80,540),
+('THUOC108',N'Paracetamol 650mg',N'650mg',N'Viên nén',N'Viên',2500,1,90,540),
+('THUOC109',N'Cefalexin 500mg',N'500mg',N'Viên nang',N'Viên',4500,1,0,540),
+('THUOC110',N'Cefuroxim 250mg',N'250mg',N'Viên nén',N'Viên',8000,1,4,540),
+('THUOC111',N'Azithromycin 250mg',N'250mg',N'Viên nén',N'Viên',9000,1,70,25),
+('THUOC112',N'Doxycyclin 100mg',N'100mg',N'Viên nang',N'Viên',4000,1,80,540),
+('THUOC113',N'Pantoprazol 40mg',N'40mg',N'Viên nén',N'Viên',6500,1,90,540),
+('THUOC114',N'Esomeprazol 20mg',N'20mg',N'Viên nang',N'Viên',7000,1,100,540),
+('THUOC115',N'Lactulose 10g/15ml',N'10g/15ml',N'Dung dịch uống',N'Gói',8000,1,60,540),
+('THUOC116',N'Simethicone 80mg',N'80mg',N'Viên nhai',N'Viên',3000,1,70,540),
+('THUOC117',N'Racecadotril 100mg',N'100mg',N'Viên nang',N'Viên',6500,1,80,540),
+('THUOC118',N'Acetylcystein 200mg',N'200mg',N'Bột uống',N'Gói',3500,1,90,540),
+('THUOC119',N'Bromhexin 8mg',N'8mg',N'Viên nén',N'Viên',2000,1,100,540),
+('THUOC120',N'Ambroxol 30mg',N'30mg',N'Viên nén',N'Viên',2500,1,60,540),
+('THUOC121',N'Dextromethorphan 15mg',N'15mg',N'Viên nén',N'Viên',2000,1,0,540),
+('THUOC122',N'Guaifenesin 100mg',N'100mg',N'Viên nén',N'Viên',2500,1,4,540),
+('THUOC123',N'Fexofenadin 120mg',N'120mg',N'Viên nén',N'Viên',6000,1,90,25),
+('THUOC124',N'Desloratadin 5mg',N'5mg',N'Viên nén',N'Viên',5000,1,100,540),
+('THUOC125',N'Clorpheniramin 4mg',N'4mg',N'Viên nén',N'Viên',1000,1,60,540),
+('THUOC126',N'Vitamin B1 100mg',N'100mg',N'Viên nén',N'Viên',1500,1,70,540),
+('THUOC127',N'Vitamin B6 50mg',N'50mg',N'Viên nén',N'Viên',1800,1,80,540),
+('THUOC128',N'Vitamin B12 500mcg',N'500mcg',N'Viên nén',N'Viên',3000,1,90,540),
+('THUOC129',N'Vitamin D3 400IU',N'400IU',N'Viên nang',N'Viên',2500,1,100,540),
+('THUOC130',N'Calci carbonat 500mg',N'500mg',N'Viên nén',N'Viên',3000,1,60,540),
+('THUOC131',N'Povidon iod 10%',N'10%',N'Dung dịch dùng ngoài',N'Chai',25000,1,70,540),
+('THUOC132',N'Natri clorid 0,9% 10ml',N'0,9%',N'Dung dịch',N'Ống',3000,0,80,540),
+('THUOC133',N'Kẽm oxyd 10%',N'10%',N'Kem dùng ngoài',N'Tuýp',22000,1,90,540),
+('THUOC134',N'Clotrimazol 1%',N'1%',N'Kem dùng ngoài',N'Tuýp',30000,1,100,540);
+BEGIN TRY
+ BEGIN TRANSACTION;
+ IF EXISTS (SELECT 1 FROM @Demo d JOIN dbo.Thuoc t ON t.MaThuoc=d.Ma WHERE t.TenThuoc<>d.Ten)
+  THROW 50001,N'Mã thuốc đã được dùng cho sản phẩm khác. Không có dữ liệu nào được thêm.',1;
+ DECLARE @Added TABLE (Ma VARCHAR(20) PRIMARY KEY);
+ INSERT dbo.Thuoc(MaThuoc,TenThuoc,HamLuong,DangBaoChe,DonViTinh,DonGiaBan,NhaSanXuat,LaThuocKeDon)
+ OUTPUT inserted.MaThuoc INTO @Added
+ SELECT d.Ma,d.Ten,d.Ham,d.Dang,d.DVT,d.Gia,NULL,d.Rx FROM @Demo d
+ WHERE NOT EXISTS(SELECT 1 FROM dbo.Thuoc t WITH (UPDLOCK,HOLDLOCK) WHERE t.MaThuoc=d.Ma OR t.TenThuoc=d.Ten);
+ INSERT dbo.LoThuoc(MaLo,SoLo,HanSuDung,SoLuongTon,TrangThai,MaThuoc,ViTriLuuTru)
+ SELECT 'LODEMO'+RIGHT(d.Ma,3),'DEMO-'+RIGHT(d.Ma,3),DATEADD(day,d.DaysToExpiry,CAST(GETDATE() AS date)),d.Ton,N'DangBan',d.Ma,N'Kệ demo' FROM @Demo d JOIN @Added a ON a.Ma=d.Ma;
+ COMMIT;
+ SELECT COUNT(*) AS SoThuocMoi FROM @Added;
+ SELECT COUNT(*) AS TongSanPham FROM dbo.Thuoc WHERE TrangThai=N'DangKinhDoanh';
+END TRY
+BEGIN CATCH
+ IF @@TRANCOUNT>0 ROLLBACK;
+ THROW;
+END CATCH;
+GO
+
+/* KiemTra_Database_V4.sql */
+-- Chi doc du lieu; khong sua hay xoa. Chay sau CapNhat_NghiepVu_V4.sql.
+USE QuanLyNhaThuoc;
+SELECT OBJECT_NAME(object_id) ThuTuc,name ThamSo FROM sys.parameters WHERE object_id IN(OBJECT_ID(N'dbo.sp_LapHoaDon'),OBJECT_ID(N'dbo.sp_XacNhanThanhToan')) ORDER BY ThuTuc,parameter_id;
+SELECT t.MaThuoc,t.TenThuoc,t.DonViTinh,t.LaThuocKeDon,ISNULL(SUM(CASE WHEN l.TrangThai=N'DangBan' AND l.HanSuDung>CAST(GETDATE() AS DATE) THEN l.SoLuongTon ELSE 0 END),0) TonKhaDung FROM dbo.Thuoc t LEFT JOIN dbo.LoThuoc l ON l.MaThuoc=t.MaThuoc GROUP BY t.MaThuoc,t.TenThuoc,t.DonViTinh,t.LaThuocKeDon ORDER BY t.MaThuoc;
+-- Hoa don cho thanh toan dang co lo khong du ton (can nhan vien xem xet, khong tu sua).
+SELECT h.MaHoaDon,x.MaLo,x.SoLuong,l.SoLuongTon,l.TrangThai,l.HanSuDung FROM dbo.HoaDon h JOIN (SELECT MaHoaDon,MaLo,SUM(SoLuong) SoLuong FROM dbo.ChiTietHoaDon GROUP BY MaHoaDon,MaLo)x ON x.MaHoaDon=h.MaHoaDon JOIN dbo.LoThuoc l ON l.MaLo=x.MaLo WHERE h.TrangThai=N'ChoThanhToan' AND (x.SoLuong>l.SoLuongTon OR l.TrangThai<>N'DangBan' OR l.HanSuDung<=CAST(GETDATE() AS DATE));
+-- Hoa don lech tong: ky vong khong co dong.
+SELECT h.MaHoaDon,h.TongTien,ISNULL(SUM(c.ThanhTien),0) TongChiTiet FROM dbo.HoaDon h LEFT JOIN dbo.ChiTietHoaDon c ON c.MaHoaDon=h.MaHoaDon GROUP BY h.MaHoaDon,h.TongTien HAVING h.TongTien<>ISNULL(SUM(c.ThanhTien),0);
+-- Hoa don da thanh toan nhung thieu giao dich thanh cong: ky vong khong co dong.
+SELECT h.MaHoaDon FROM dbo.HoaDon h WHERE h.TrangThai=N'DaThanhToan' AND NOT EXISTS(SELECT 1 FROM dbo.ThanhToan t WHERE t.MaHoaDon=h.MaHoaDon AND t.TrangThai=N'ThanhCong' AND t.SoTien=h.TongTien);
+GO
