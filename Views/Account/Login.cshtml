@@ -1,4 +1,4 @@
-﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.LoginViewModel
+@model DoAnPTTK_QuanLiNhaThuoc.Models.LoginViewModel
 @{ Layout = null; }
 <!DOCTYPE html>
 <html lang="vi">
@@ -67,10 +67,10 @@
 
     </style>
 </head>
-<body>
-    <div class="login-card">
-        <div class="brand-mark">✚</div>
-        <h1>Dược Tâm An</h1>
+<body class="auth-page">
+    <div class="auth-shell"><section class="auth-story"><span class="auth-eyebrow">DƯỢC TÂM AN / PHARMACY</span><img src="@Url.Content("~/Content/Images/pharmacy-hero.svg")" alt="" style="display:block;width:100%;max-width:340px;height:auto;margin:12px 0" /><h2>Chăm sóc sức khỏe.<br />Quản lý chính xác.</h2><p>Một không gian cho khách hàng và đội ngũ nhà thuốc.</p><div class="auth-pills"><span>Tiếp nhận & bán thuốc</span><span>Quản lý kho</span><span>Báo cáo</span></div></section><div class="login-card">
+        <img src="@Url.Content("~/Content/Images/logo.svg")" alt="Dược Tâm An" width="48" height="48" />
+        <h1>Chào mừng trở lại</h1>
         <p>Đăng nhập để đặt hàng hoặc sử dụng hệ thống nhà thuốc</p>
         @using (Html.BeginForm("Login", "Account", FormMethod.Post))
         {
@@ -89,6 +89,7 @@
             <button type="submit" class="btn-login">Đăng nhập</button>
         }
         <p class="mt-3">Chưa có tài khoản khách hàng? <a href="@Url.Action("Register", "Account", new { returnUrl = Model.ReturnUrl })">Tạo tài khoản</a></p>
-    </div>
+        <a class="auth-back" href="@Url.Action("Index", "Storefront")">← Về nhà thuốc trực tuyến</a>
+    </div></div>
 </body>
 </html>

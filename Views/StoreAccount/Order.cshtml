@@ -1,4 +1,4 @@
-@model System.Data.DataRow
+﻿@model System.Data.DataRow
 @using System.Data
 @{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Theo dõi đơn hàng"; }
 <p class="store-crumb"><a href="@Url.Action("Orders")">Đơn hàng của tôi</a> / @Model["MaDonHang"]</p>
@@ -10,4 +10,4 @@
 <h2 class="mt-4">Lịch sử đơn hàng</h2><div class="store-timeline">@foreach (DataRow item in ((DataTable)ViewBag.History).Rows) { <div class="store-timeline-item"><strong>@OrderStatus(Convert.ToString(item["TrangThai"]))</strong><div class="store-product-sub">@Convert.ToDateTime(item["ThoiGian"]).ToString("dd/MM/yyyy HH:mm") · @item["GhiChu"]</div></div> }</div>
 @if (Model["MaHoaDon"] != DBNull.Value) { <p>Hóa đơn nhà thuốc: <strong>@Model["MaHoaDon"]</strong></p> }
 <div class="store-safety">Chỉ nhà thuốc có thể xác nhận việc thanh toán. Trạng thái đơn không thay thế chứng từ thanh toán.</div></section>
-@functions { string OrderStatus(string value) { switch(value) { case "ChoXacNhan": return "Chờ xác nhận"; case "DaXacNhan": return "Đã xác nhận"; case "DangXuLy": return "Đang xử lý"; case "DaHoanThanh": return "Đã hoàn thành"; default: return "Đã hủy"; } } string PaymentStatus(string value) { return value == "DaThanhToan" ? "Đã thanh toán" : value == "ChoThanhToan" ? "Chờ thanh toán tại nhà thuốc" : "Chưa thanh toán"; } }
+@functions { string OrderStatus(string value) { switch(value) { case "ChoXacNhan": return "Chờ xác nhận"; case "DaLapHoaDon": return "Đã lập hóa đơn"; case "DaXacNhan": return "Đã xác nhận"; case "DangXuLy": return "Đang xử lý"; case "DaHoanThanh": return "Đã hoàn thành"; default: return "Đã hủy"; } } string PaymentStatus(string value) { return value == "DaThanhToan" ? "Đã thanh toán" : value == "ChoThanhToan" ? "Chờ thanh toán tại nhà thuốc" : "Chưa thanh toán"; } }

@@ -1,6 +1,7 @@
 @model DoAnPTTK_QuanLiNhaThuoc.Models.ThanhToanFormViewModel
 @using System.Data
 @{ var h = (DataRow)ViewBag.Invoice; ViewBag.Title = "Thanh toán hóa đơn"; }
+<div class="process-strip"><span>01 · Kiểm tra hóa đơn</span><span>02 · Xác minh giao dịch</span><span>03 · Ghi nhận kết quả</span></div>
 <div class="page-heading"><div><div class="breadcrumb-line"><a href="@Url.Action("Details", "HoaDon", new { id = Model.MaHoaDon })">Hóa đơn</a> / <strong>Thanh toán</strong></div><h1>Thanh toán @Model.MaHoaDon</h1><p>Khách hàng: @h["TenKhach"] · Lập lúc @Convert.ToDateTime(h["NgayLap"]).ToString("dd/MM/yyyy HH:mm")</p></div></div>
 @using (Html.BeginForm("Create", "ThanhToan", FormMethod.Post, new { @class = "content-card p-4" })) { @Html.AntiForgeryToken(); @Html.HiddenFor(m => m.MaHoaDon); @Html.ValidationSummary(false, "", new { @class = "text-danger" })
 <div class="mb-3"><label class="form-label">Số tiền phải thanh toán</label><div class="form-control-plaintext fw-bold">@String.Format("{0:N0} đ", h["TongTien"])</div></div>

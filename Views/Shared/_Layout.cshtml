@@ -15,11 +15,11 @@
     <button class="mobile-menu-button" type="button" aria-label="Mở menu" onclick="document.body.classList.toggle('sidebar-open')">☰</button>
     <div class="app-shell">
         <aside class="sidebar" id="appSidebar">
-            <a class="brand" href="@Url.Action("Index", "Home")"><span class="brand-mark">✚</span><span><strong>Dược Tâm An</strong><small>QUẢN LÝ NHÀ THUỐC</small></span></a>
+            <a class="brand" href="@Url.Action("Index", "BaoCao")"><span class="brand-mark">✚</span><span><strong>Dược Tâm An</strong><small>QUẢN LÝ NHÀ THUỐC</small></span></a>
             <div class="branch-chip"><span class="status-dot"></span> Nhà thuốc · Cơ sở chính</div>
             <nav class="side-nav" aria-label="Điều hướng chính">
                 <div class="nav-caption">TỔNG QUAN</div>
-                @Nav("▦", "Dashboard", "BaoCao", "Index")
+                @Nav("▦", "Tổng quan", "BaoCao", "Index")
                 <div class="nav-caption">QUẢN LÝ BÁN HÀNG</div>
                 @Nav("♙", "Khách hàng", "KhachHang", "Index")
                 @Nav("＋", "Tiếp nhận", "TiepNhan", "Index")
@@ -41,7 +41,7 @@
                 @ControllerNav("Nhân viên", "NhanVien")
                 @ControllerNav("Tài khoản", "TaiKhoan")
             </nav>
-            <div class="sidebar-foot"><div class="secure-mark">✓</div><span><strong>Dữ liệu an toàn</strong><small>Kết nối cơ sở dữ liệu nội bộ</small></span></div>
+            <div class="sidebar-foot"><div class="secure-mark">✓</div><span><strong>Không gian làm việc</strong><small>Quản lý nghiệp vụ nhà thuốc</small></span></div>
         </aside>
         <div class="sidebar-scrim" onclick="document.body.classList.remove('sidebar-open')"></div>
         <main class="main-area">
@@ -49,9 +49,9 @@
                 <div class="topbar-left"><span class="topbar-context">HỆ THỐNG QUẢN LÝ</span><span class="topbar-divider">/</span><span>@(ViewBag.Title ?? "Nhà thuốc")</span></div>
                 <div class="topbar-right">
                     <form class="global-search" method="get" action="@Url.Action("Index", "KhachHang")"><span>⌕</span><input name="q" type="search" placeholder="Tìm khách hàng..." aria-label="Tìm khách hàng" /></form>
-                    <button class="icon-button notification-button" type="button" aria-label="Thông báo">♧<i></i></button>
+                    <a class="portal-link" href="@Url.Action("Index", "Storefront")">Cửa hàng trực tuyến ↗</a>
                     <div class="account-chip">
-                        <span class="avatar">@(me != null && me.HoTen.Length > 0 ? me.HoTen.Substring(0, 1) : "?")</span>
+                        <span class="avatar">@(me != null && !string.IsNullOrEmpty(me.HoTen) ? me.HoTen.Substring(0, 1) : "?")</span>
                         <span class="account-text"><strong>@(me != null ? me.HoTen : "Khách")</strong><small>@(me != null ? me.VaiTro : "")</small></span>
                         @if (me != null)
                         {

@@ -1,8 +1,9 @@
-﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.KiemKeDetailsViewModel
+@model DoAnPTTK_QuanLiNhaThuoc.Models.KiemKeDetailsViewModel
 @using DoAnPTTK_QuanLiNhaThuoc.Models
 @{ ViewBag.Title = "Phiếu kiểm kê " + Model.MaPhieuKiemKe; }
 @section styles { @Html.Partial("_KhoStyles") }
 
+<div class="process-strip"><span>01 · Đối chiếu tồn theo lô</span><span>02 · Gửi và xác nhận phiếu</span><span>03 · Điều chỉnh sau duyệt</span></div>
 <div class="kho-head">
     <div>
         <h1>

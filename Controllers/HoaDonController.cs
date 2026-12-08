@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.Mvc;
@@ -14,7 +14,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
         public ActionResult Index(string q, string status)
         {
             var vm = new DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel { Title = "Hóa đơn", Breadcrumb = "Quản lý bán hàng", Description = "Theo dõi hóa đơn, chi tiết thuốc và trạng thái thanh toán.", EmptyMessage = "Chưa có hóa đơn phù hợp." };
-            try { vm.Data = _read.Query("SELECT TOP(500) h.MaHoaDon,h.NgayLap,ISNULL(k.TenKH,N'Khách lẻ') KhachHang,n.HoTen NhanVien,h.TongTien,h.TrangThai,t.TrangThai TrangThaiThanhToan FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang k ON k.MaKH=h.MaKH JOIN dbo.NhanVien n ON n.MaNV=h.MaNV LEFT JOIN dbo.ThanhToan t ON t.MaHoaDon=h.MaHoaDon WHERE (@q=N'' OR h.MaHoaDon LIKE @like OR k.TenKH LIKE @like OR n.HoTen LIKE @like) AND (@status=N'' OR h.TrangThai=@status) ORDER BY h.NgayLap DESC", new SqlParameter("@q", SqlDbType.NVarChar, 150) { Value = q ?? "" }, new SqlParameter("@like", SqlDbType.NVarChar, 160) { Value = "%" + (q ?? "") + "%" }, new SqlParameter("@status", SqlDbType.NVarChar, 30) { Value = status ?? "" }); }
+            try { vm.Data = _read.Query("SELECT TOP(500) h.MaHoaDon,h.NgayLap,ISNULL(k.TenKH,N'Khách lẻ') KhachHang,n.HoTen NhanVien,h.TongTien,h.TrangThai,t.TrangThai TrangThaiThanhToan FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang k ON k.MaKH=h.MaKH JOIN dbo.NhanVien n ON n.MaNV=h.MaNV OUTER APPLY (SELECT TOP(1) tt.TrangThai FROM dbo.ThanhToan tt WHERE tt.MaHoaDon=h.MaHoaDon ORDER BY CASE WHEN tt.TrangThai=N'ThanhCong' THEN 0 ELSE 1 END,tt.ThoiGian DESC,tt.MaThanhToan DESC) t WHERE (@q=N'' OR h.MaHoaDon LIKE @like OR k.TenKH LIKE @like OR n.HoTen LIKE @like) AND (@status=N'' OR h.TrangThai=@status) ORDER BY h.NgayLap DESC", new SqlParameter("@q", SqlDbType.NVarChar, 150) { Value = q ?? "" }, new SqlParameter("@like", SqlDbType.NVarChar, 160) { Value = "%" + (q ?? "") + "%" }, new SqlParameter("@status", SqlDbType.NVarChar, 30) { Value = status ?? "" }); }
             catch (Exception) { vm.Data = new DataTable(); vm.Description = "Không tải được danh sách hóa đơn."; }
             ViewBag.Query = q; ViewBag.Status = status; return View(vm);
         }

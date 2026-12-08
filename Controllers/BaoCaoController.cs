@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.Mvc;
@@ -52,7 +52,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                     _db.Scalar("SELECT COUNT(*) FROM dbo.HoaDon WHERE TrangThai=N'DaThanhToan'"),
                     _db.Scalar("SELECT COUNT(DISTINCT MaThuoc) FROM dbo.v_TonKho WHERE SoLuongTon>0"),
                     _db.Scalar("SELECT COUNT(*) FROM dbo.KhachHang"),
-                    _db.Scalar("SELECT COUNT(*) FROM (SELECT t.MaThuoc FROM dbo.Thuoc t JOIN dbo.LoThuoc l ON l.MaThuoc=t.MaThuoc WHERE t.TrangThai=N'DangKinhDoanh' AND l.TrangThai=N'DangBan' AND l.HanSuDung>CAST(GETDATE() AS date) GROUP BY t.MaThuoc HAVING SUM(l.SoLuongTon) BETWEEN 1 AND 10) x"),
+                    _db.Scalar("SELECT COUNT(*) FROM (SELECT t.MaThuoc FROM dbo.Thuoc t LEFT JOIN dbo.LoThuoc l ON l.MaThuoc=t.MaThuoc AND l.TrangThai=N'DangBan' AND l.HanSuDung>CAST(GETDATE() AS date) WHERE t.TrangThai=N'DangKinhDoanh' GROUP BY t.MaThuoc HAVING ISNULL(SUM(l.SoLuongTon),0) BETWEEN 0 AND 10) x"),
                     _db.Scalar("SELECT COUNT(*) FROM dbo.LoThuoc WHERE SoLuongTon>0 AND TrangThai=N'DangBan' AND HanSuDung>CAST(GETDATE() AS date) AND HanSuDung<=DATEADD(DAY,90,CAST(GETDATE() AS date))"),
                     _db.Scalar("SELECT COUNT(*) FROM dbo.PhieuTiepNhan p WHERE p.TrangThai=N'ChoXacNhan' AND p.LaDonTrucTuyen=1") };
                 vm.Data = _db.Query("SELECT TOP(8) h.MaHoaDon,h.NgayLap,ISNULL(k.TenKH,N'Khách lẻ') KhachHang,t.SoTien,h.TrangThai FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang k ON k.MaKH=h.MaKH JOIN dbo.ThanhToan t ON t.MaHoaDon=h.MaHoaDon WHERE t.TrangThai=N'ThanhCong' AND h.TrangThai=N'DaThanhToan' ORDER BY t.ThoiGian DESC");

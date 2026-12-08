@@ -51,7 +51,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                 vm.Products = _read.Query(
                     "SELECT t.MaThuoc,t.TenThuoc,t.HamLuong,t.DangBaoChe,t.DonViTinh,t.DonGiaBan,t.NhaSanXuat,t.LaThuocKeDon, " +
                     "ISNULL(stock.Ton,0) TonKhaDung FROM dbo.Thuoc t " + AvailableStockApply + filter +
-                    " ORDER BY " + order + " OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY",
+                    " ORDER BY " + order + ",t.MaThuoc OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY",
                     SearchParameters(q, manufacturer, minPrice, maxPrice).Concat(new[] {
                         new SqlParameter("@offset", SqlDbType.Int) { Value = (vm.Page - 1) * PageSize },
                         new SqlParameter("@take", SqlDbType.Int) { Value = PageSize }
@@ -103,6 +103,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
             var lines = CartItems;
             var line = lines.FirstOrDefault(x => x.MaThuoc == id);
             var next = quantity + (line == null ? 0 : line.SoLuong);
+            if (next > 99) { TempData["StoreError"] = "Tổng số lượng mỗi sản phẩm không được vượt 99."; return RedirectToAction("Details", new { id }); }
             if (available < next) { TempData["StoreError"] = available <= 0 ? "Sản phẩm hiện đã hết hàng." : "Số lượng vượt quá tồn khả dụng (" + available + ")."; return RedirectToAction("Details", new { id }); }
             if (line == null) lines.Add(new StoreCartLine { MaThuoc = id, TenThuoc = Convert.ToString(product["TenThuoc"]), HamLuong = Convert.ToString(product["HamLuong"]), DonViTinh = Convert.ToString(product["DonViTinh"]), DonGia = Convert.ToDecimal(product["DonGiaBan"]), TonKhaDung = available, SoLuong = quantity });
             else { line.SoLuong = next; line.DonGia = Convert.ToDecimal(product["DonGiaBan"]); line.TonKhaDung = available; }
