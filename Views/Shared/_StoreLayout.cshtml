@@ -14,7 +14,7 @@
 <body class="store-body">
     <div class="store-topline"><div class="store-container">Dược sĩ đồng hành · Tìm hiểu thông tin và sử dụng thuốc an toàn</div></div>
     <header class="store-header"><div class="store-container store-header-row">
-        <a class="store-brand" href="@Url.Action("Index", "Storefront")"><span class="store-brand-icon">✚</span><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a>
+        <a class="store-brand" href="@Url.Action("Index", "Storefront")"><img class="store-logo" src="@Url.Content("~/Content/Images/logo.svg")" alt="" width="43" height="43" /><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a>
         <form class="store-search" method="get" action="@Url.Action("Index", "Storefront")"><span>⌕</span><input type="search" name="q" value="@(Request.QueryString["q"])" placeholder="Tìm tên thuốc, hàm lượng..." aria-label="Tìm sản phẩm" /><button type="submit">Tìm kiếm</button></form>
         <nav class="store-account-nav">
             @if (customer == null)
@@ -31,7 +31,7 @@
         @if (TempData["StoreError"] != null) { <div class="store-alert error">@TempData["StoreError"]</div> }
         @RenderBody()
     </main>
-    <footer class="store-footer"><div class="store-container store-footer-grid"><div><a class="store-brand" href="@Url.Action("Index", "Storefront")"><span class="store-brand-icon">✚</span><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a><p>Chăm sóc sức khỏe bằng thông tin rõ ràng và tư vấn có trách nhiệm.</p></div><div><strong>Hỗ trợ khách hàng</strong><a href="@Url.Action("Orders", "StoreAccount")">Theo dõi đơn hàng</a><a href="@Url.Action("Cart", "Storefront")">Giỏ hàng</a></div><div><strong>Thông tin</strong><small>Thông tin trên trang không thay thế tư vấn của bác sĩ hoặc dược sĩ.</small><small>Thông tin liên hệ nhà thuốc cần được cập nhật trước khi triển khai.</small></div></div><div class="store-copyright">© @DateTime.Now.Year Dược Tâm An</div></footer>
+    <footer class="store-footer"><div class="store-container store-footer-grid"><div><a class="store-brand" href="@Url.Action("Index", "Storefront")"><img class="store-logo" src="@Url.Content("~/Content/Images/logo.svg")" alt="" width="43" height="43" /><span><strong>Dược Tâm An</strong><small>NHÀ THUỐC CỦA GIA ĐÌNH</small></span></a><p>Chăm sóc sức khỏe bằng thông tin rõ ràng và tư vấn có trách nhiệm.</p></div><div><strong>Hỗ trợ khách hàng</strong><a href="@Url.Action("Orders", "StoreAccount")">Theo dõi đơn hàng</a><a href="@Url.Action("Cart", "Storefront")">Giỏ hàng</a></div><div><strong>Thông tin</strong><small>Thông tin trên trang không thay thế tư vấn của bác sĩ hoặc dược sĩ.</small><small>Thông tin liên hệ nhà thuốc cần được cập nhật trước khi triển khai.</small></div></div><div class="store-copyright">© @DateTime.Now.Year Dược Tâm An</div></footer>
     @Scripts.Render("~/bundles/bootstrap")
     @RenderSection("scripts", required: false)
 </body>

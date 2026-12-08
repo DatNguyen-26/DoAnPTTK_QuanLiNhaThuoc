@@ -1,0 +1,42 @@
+﻿@model System.Data.DataRow
+@{
+    var id = Convert.ToString(Model["MaThuoc"]).Trim().ToUpperInvariant();
+    var name = Convert.ToString(Model["TenThuoc"]).Trim();
+    var originals = new System.Collections.Generic.Dictionary<string, string> {
+        { "THUOC001", "paracetamol.png" },
+        { "THUOC002", "amoxicillin-mekophar.png" },
+        { "THUOC003", "vitamin-c-khapharco.png" },
+        { "THUOC004", "cetirizin-imexpharm.png" },
+        { "THUOC005", "omeprazole-brawn.png" },
+        { "THUOC006", "nuoc-muoi-vinh-phuc.png" }
+    };
+    string file = null;
+    string original;
+    if (originals.TryGetValue(id, out original) && System.IO.File.Exists(Server.MapPath("~/Content/Images/" + original))) {
+        file = original;
+    }
+    // Do not display known incorrect automatic search results.
+    // A reviewed replacement for these codes must use the .png extension.
+    var needsReplacement = id == "THUOC116" || id == "THUOC118" || id == "THUOC132";
+    if (file == null && System.Text.RegularExpressions.Regex.IsMatch(id, @"^THUOC[0-9]+$")) {
+        var extensions = needsReplacement ? new[] { ".png" } : new[] { ".png", ".jpg", ".jpeg", ".webp" };
+        foreach (var ext in extensions) {
+            var candidate = id + ext;
+            if (System.IO.File.Exists(Server.MapPath("~/Content/Images/" + candidate))) {
+                file = candidate;
+                break;
+            }
+        }
+    }
+    var src = file == null ? null : Url.Content("~/Content/Images/" + file);
+}
+@if (src != null)
+{
+    <img class="medicine-art real-photo" src="@src" alt="@name" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+    <div class="medicine-no-photo" style="display:none;font-size:14px;text-align:center;align-items:center;justify-content:center;padding:12px">Ảnh chưa tải được</div>
+    <span class="medicine-caption">@(id == "THUOC118" ? "Ảnh tham khảo: viên nang 200mg; danh mục là bột uống" : "Ảnh tham khảo · cần đối chiếu bao bì thực tế")</span>
+}
+else
+{
+    <div class="medicine-no-photo" style="font-size:14px;text-align:center;display:flex;align-items:center;justify-content:center;padding:12px">Chưa có ảnh sản phẩm phù hợp</div>
+}

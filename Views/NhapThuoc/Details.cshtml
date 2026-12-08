@@ -1,8 +1,9 @@
-﻿@model DoAnPTTK_QuanLiNhaThuoc.Models.PhieuNhapDetailsViewModel
+@model DoAnPTTK_QuanLiNhaThuoc.Models.PhieuNhapDetailsViewModel
 @using DoAnPTTK_QuanLiNhaThuoc.Models
 @{ ViewBag.Title = "Phiếu nhập " + Model.MaPhieuNhap; }
 @section styles { @Html.Partial("_KhoStyles") }
 
+<div class="process-strip"><span>01 · Kiểm tra chứng từ</span><span>02 · Ghi nhận lô đạt</span><span>03 · Xác nhận nhập kho</span></div>
 <div class="kho-head">
     <div>
         <h1>Phiếu nhập @Model.MaPhieuNhap <span class="kho-badge @PhieuNhapUi.Css(Model.TrangThai)">@PhieuNhapUi.Nhan(Model.TrangThai)</span></h1>

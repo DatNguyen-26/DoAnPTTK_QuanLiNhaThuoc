@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
@@ -77,8 +77,9 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                     using (var cmd = new SqlCommand("SELECT c.MaThuoc,c.SoLuongYeuCau FROM dbo.ChiTietPhieuTiepNhan c JOIN dbo.Thuoc t ON t.MaThuoc=c.MaThuoc WHERE c.MaPhieuTiepNhan=@id AND t.LaThuocKeDon=1", c, tx)) { cmd.Parameters.Add("@id", SqlDbType.VarChar, 20).Value = model.MaPhieuTiepNhan; using (var rd = cmd.ExecuteReader()) while (rd.Read()) required[rd.GetString(0)] = rd.GetInt32(1); }
                     var provided = new System.Collections.Generic.HashSet<string>(model.ChiTiet.Select(x => x.MaThuoc), StringComparer.OrdinalIgnoreCase);
                     if (required.Count == 0 || required.Keys.Except(provided, StringComparer.OrdinalIgnoreCase).Any()) throw new InvalidOperationException("Phải ghi đủ các thuốc kê đơn trong phiếu tiếp nhận.");
-                    if (model.ChiTiet.Any(x => !required.ContainsKey(x.MaThuoc) || x.SoLuong > required[x.MaThuoc])) throw new InvalidOperationException("Số lượng trên đơn không được vượt số lượng thuốc kê ở phiếu tiếp nhận.");
+                    if (model.ChiTiet.Any(x => !required.ContainsKey(x.MaThuoc) || x.SoLuong < required[x.MaThuoc])) throw new InvalidOperationException("Số lượng yêu cầu không được vượt số lượng trên đơn thuốc. Hãy sửa phiếu tiếp nhận nếu cần.");
                     var documentId = model.MaDonThuoc;
+                    if (!isNew) { using (var ownership = new SqlCommand("SELECT COUNT(*) FROM dbo.DonThuoc WHERE MaDonThuoc=@id AND MaPhieuTiepNhan=@receipt", c, tx)) { ownership.Parameters.Add("@id", SqlDbType.VarChar, 20).Value = documentId; ownership.Parameters.Add("@receipt", SqlDbType.VarChar, 20).Value = model.MaPhieuTiepNhan; if (Convert.ToInt32(ownership.ExecuteScalar()) != 1) throw new InvalidOperationException("Đơn thuốc không thuộc phiếu tiếp nhận này."); } }
                     if (isNew) documentId = SqlWriteRepository.NextCode(c, tx, "DonThuoc", "MaDonThuoc", "DT");
                     if (isNew)
                     {

@@ -1,5 +1,6 @@
 @model DoAnPTTK_QuanLiNhaThuoc.Models.UiPageViewModel
 @using System.Data
+@using DoAnPTTK_QuanLiNhaThuoc.Security
 @{
     ViewBag.Title = Model.Title;
 }
@@ -7,7 +8,15 @@
     <div><div class="breadcrumb-line"><span>Tổng quan</span><span>/</span><strong>Báo cáo & thống kê</strong></div><h1>Tổng quan nhà thuốc</h1><p>Tổng quan hoạt động theo dữ liệu hiện có trong hệ thống.</p></div>
     <div class="heading-actions"><span class="date-chip">◷ &nbsp;@System.DateTime.Now.ToString("dddd, dd/MM/yyyy")</span></div>
 </div>
-<div class="dashboard-label"><div><span class="section-kicker">TỔNG QUAN KINH DOANH</span><h2>Chỉ số hoạt động</h2></div><span class="live-pill"><i></i> Cập nhật từ database</span></div>
+@{ var dashboardUser = CurrentUser.Get(Context); }
+<section class="workflow-panel"><div class="workflow-intro"><span class="section-kicker">VẬN HÀNH HẰNG NGÀY</span><h2>Thao tác nhanh</h2><p>Chọn nghiệp vụ theo quyền của bạn.</p></div><div class="workflow-grid">
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "TiepNhan", "Create")) { <a href="@Url.Action("Create", "TiepNhan")"><b>01 · Tiếp nhận khách hàng</b><small>Ghi nhận nhu cầu và danh sách thuốc</small></a> }
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "BanThuoc", "Index")) { <a href="@Url.Action("Index", "BanThuoc")"><b>02 · Bán thuốc</b><small>Kiểm tra và lập hóa đơn</small></a> }
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "ThanhToan", "Index")) { <a href="@Url.Action("Index", "ThanhToan")"><b>03 · Thanh toán</b><small>Xử lý hóa đơn và giao dịch</small></a> }
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "NhapThuoc", "Create")) { <a href="@Url.Action("Create", "NhapThuoc")"><b>Nhập thuốc</b><small>Lập phiếu và xác nhận lô đạt</small></a> }
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "KiemKe", "Index")) { <a href="@Url.Action("Index", "KiemKe")"><b>Kiểm kê kho</b><small>Đối chiếu và gửi phiếu kiểm kê</small></a> }
+@if (dashboardUser != null && AccessPolicy.CanAccess(dashboardUser.Role, "DieuChinh", "Index")) { <a href="@Url.Action("Index", "DieuChinh")"><b>Điều chỉnh tồn</b><small>Xử lý phiếu đã duyệt</small></a> }
+</div></section><div class="dashboard-label"><div><span class="section-kicker">TỔNG QUAN KINH DOANH</span><h2>Chỉ số hoạt động</h2></div><span class="live-pill"><i></i> Cập nhật từ database</span></div>
 <div class="metric-grid">
     @if (Model.MetricLabels != null) { for (var i = 0; i < Model.MetricLabels.Length; i++) { var value = Model.MetricValues[i]; var money = i == 0; <article class="metric-card"><div class="metric-top"><span class="metric-icon metric-icon-@i">@(i == 0 ? "₫" : i == 1 ? "▧" : i == 2 ? "✚" : i == 3 ? "♙" : i == 6 ? "▣" : "⚑")</span><span class="metric-period">@((i == 0 || i == 1 || i == 2 || i == 3) ? "Toàn thời gian" : "Hiện tại")</span></div><div class="metric-label">@Model.MetricLabels[i]</div><div class="metric-value">@(money ? System.String.Format("{0:N0} ₫", value) : System.String.Format("{0:N0}", value))</div><div class="metric-note">Số liệu thực tế trong cơ sở dữ liệu</div></article> } }
 </div>
@@ -19,10 +28,10 @@
     <section class="content-card stock-card"><div class="card-heading"><div><span class="section-kicker">THEO DÕI KHO</span><h2>Lô thuốc cần chú ý</h2></div><span class="stock-symbol">⌁</span></div>
         @if (Model.SecondaryData != null && Model.SecondaryData.Rows.Count > 0) { <div class="stock-list">@foreach (DataRow row in Model.SecondaryData.Rows) { <div class="stock-row"><span class="stock-row-icon">✚</span><span class="stock-row-name"><strong>@row["TenThuoc"]</strong><small>@row["MaLo"] · HSD @System.Convert.ToDateTime(row["HanSuDung"]).ToString("dd/MM/yyyy")</small></span><span class="stock-quantity">@row["SoLuongTon"]</span></div> }</div> }
         else { <p class="stock-description">Chưa có lô thuốc trong danh sách theo dõi.</p> }
-        <a class="stock-link" href="@Url.Action("Index", "Module", new { id = "lot" })">Kiểm tra tồn kho <span>→</span></a></section>
+        <a class="stock-link" href="@Url.Action("Index", "LoThuoc")">Kiểm tra tồn kho <span>→</span></a></section>
 </div>
 @{ decimal maxRevenue = 1; if (Model.ChartData != null) { foreach (DataRow point in Model.ChartData.Rows) { var amount = System.Convert.ToDecimal(point["TongDoanhThu"]); if (amount > maxRevenue) { maxRevenue = amount; } } } }
 <section class="content-card chart-card"><div class="card-heading"><div><span class="section-kicker">BIẾN ĐỘNG DOANH THU</span><h2>Doanh thu theo ngày</h2></div><a class="text-link" href="@Url.Action("ThongKe", "BaoCao")">Xem báo cáo <span>→</span></a></div>
-    @if (Model.ChartData != null && Model.ChartData.Rows.Count > 0) { <div class="revenue-chart">@foreach (DataRow point in Model.ChartData.Rows) { var amount = System.Convert.ToDecimal(point["TongDoanhThu"]); var width = System.Math.Max(5, System.Math.Round(amount / maxRevenue * 100)); <div class="chart-row"><span class="chart-date">@System.Convert.ToDateTime(point["Ngay"]).ToString("dd/MM")</span><div class="chart-track"><div class="chart-bar" style="width:@(width)%"></div></div><span class="chart-value">@System.String.Format("{0:N0} ₫", amount)</span></div> }</div> }
+    @if (Model.ChartData != null && Model.ChartData.Rows.Count > 0) { <div class="revenue-chart">@foreach (DataRow point in Model.ChartData.Rows) { var amount = System.Convert.ToDecimal(point["TongDoanhThu"]); var width = System.Math.Max(0, System.Math.Round(amount / maxRevenue * 100)); <div class="chart-row"><span class="chart-date">@System.Convert.ToDateTime(point["Ngay"]).ToString("dd/MM")</span><div class="chart-track"><div class="chart-bar" style="width:@(width)%"></div></div><span class="chart-value">@System.String.Format("{0:N0} ₫", amount)</span></div> }</div> }
     else { <div class="empty-state compact-empty"><strong>Chưa có dữ liệu doanh thu theo ngày.</strong></div> }
 </section>

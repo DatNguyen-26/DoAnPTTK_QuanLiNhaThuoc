@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.Mvc;
@@ -14,7 +14,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
 
         public ActionResult Index(string status)
         {
-            var allowed = new[] { "ChoXacNhan", "DaXacNhan", "DangXuLy", "DaHoanThanh", "DaHuy" };
+            var allowed = new[] { "ChoXacNhan", "DaXacNhan", "DaLapHoaDon", "DangXuLy", "DaHoanThanh", "DaHuy" };
             if (!Array.Exists(allowed, x => x == status)) status = null;
             ViewBag.Status = status ?? "";
             ViewBag.Title = "Đơn hàng trực tuyến";
@@ -102,9 +102,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                     }
                     var invoice = Convert.ToString(output.Value);
                     if (string.IsNullOrWhiteSpace(invoice)) throw new InvalidOperationException("Không lập được hóa đơn cho đơn hàng.");
-                    SqlHelper.Exec(connection, tx,
-                        "UPDATE dbo.PhieuTiepNhan SET TrangThai=N'DaXacNhan',MaNV=@staff WHERE MaPhieuTiepNhan=@id",
-                        new SqlParameter("@staff", SqlDbType.VarChar, 20) { Value = user.MaNV }, new SqlParameter("@id", SqlDbType.VarChar, 20) { Value = id });
+
                     return invoice;
                 });
                 TempData["Ok"] = "Đã xác nhận đơn và lập hóa đơn " + invoiceId + ". Chưa ghi nhận thanh toán.";
@@ -170,7 +168,7 @@ namespace DoAnPTTK_QuanLiNhaThuoc.Controllers
                     var status = Convert.ToString(row.Rows[0]["TrangThai"]);
                     var invoice = row.Rows[0]["MaHoaDon"] == DBNull.Value ? null : Convert.ToString(row.Rows[0]["MaHoaDon"]);
                     string next;
-                    if (status == "DaXacNhan") next = "DangXuLy";
+                    if (status == "DaXacNhan" || status == "DaLapHoaDon") next = "DangXuLy";
                     else if (status == "DangXuLy")
                     {
                         if (string.IsNullOrEmpty(invoice) || Convert.ToInt32(SqlHelper.Scalar(connection, tx, "SELECT COUNT(*) FROM dbo.HoaDon WHERE MaHoaDon=@invoice AND TrangThai=N'DaThanhToan'", new SqlParameter("@invoice", SqlDbType.VarChar, 20) { Value = (object)invoice ?? DBNull.Value })) == 0)

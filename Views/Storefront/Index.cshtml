@@ -1,8 +1,12 @@
 @model DoAnPTTK_QuanLiNhaThuoc.Models.StoreProductListViewModel
 @using System.Data
 @{ Layout = "~/Views/Shared/_StoreLayout.cshtml"; ViewBag.Title = "Nhà thuốc trực tuyến"; }
-<section class="store-hero"><div><h1>Chăm sóc sức khỏe<br />bắt đầu từ thông tin đúng</h1><p>Tra cứu sản phẩm đang kinh doanh, xem tồn khả dụng và đặt hàng không cần kê đơn. Thuốc kê đơn cần được dược sĩ kiểm tra trước khi bán.</p><a class="store-button" href="#san-pham">Khám phá sản phẩm</a></div><div class="store-hero-art" aria-hidden="true">✚</div></section>
-<div class="store-section-head"><div><h2 id="san-pham">Sản phẩm tại nhà thuốc</h2><p>Giá và số lượng lấy trực tiếp từ danh mục, lô thuốc hiện có.</p></div></div>
+
+<section class="store-hero"><div><h1>Chăm sóc sức khỏe<br />bắt đầu từ thông tin đúng</h1><p>Tra cứu sản phẩm đang kinh doanh, xem tồn khả dụng và đặt hàng không cần kê đơn. Thuốc kê đơn cần được dược sĩ kiểm tra trước khi bán.</p><a class="store-button" href="#san-pham">Khám phá sản phẩm</a></div><img class="store-hero-visual" src="@Url.Content("~/Content/Images/pharmacy-hero.svg")" alt="Minh họa dụng cụ chăm sóc sức khỏe" /></section>
+<nav class="store-quick-categories" aria-label="Tra cứu nhanh">
+<a href="@Url.Action("Index")">Tất cả thuốc</a>
+@foreach (var term in new[] { "Paracetamol", "Vitamin", "Amoxicillin", "Cetirizine", "Omeprazole", "Nước muối" }) { <a href="@Url.Action("Index", new { q = term })">@term</a> }
+</nav><div class="store-benefits"><div><b>01 · Tra cứu rõ ràng</b><small>Thông tin và hàm lượng thuốc</small></div><div><b>02 · Tồn kho thực tế</b><small>Kiểm tra khả năng cung ứng</small></div><div><b>03 · An toàn khi mua</b><small>Thuốc kê đơn cần được kiểm tra</small></div></div><div class="store-section-head"><div><h2 id="san-pham">Sản phẩm tại nhà thuốc</h2><p>Giá và số lượng lấy trực tiếp từ danh mục, lô thuốc hiện có.</p></div></div>
 @Html.ValidationSummary(false, "", new { @class = "store-validation" })
 @if (ViewBag.Loi != null) { <div class="store-alert error" role="alert">@ViewBag.Loi</div> }
 <div class="store-shop-layout">
@@ -29,10 +33,10 @@
             {
                 var id = Convert.ToString(p["MaThuoc"]); var rx = Convert.ToBoolean(p["LaThuocKeDon"]); var stock = Convert.ToInt32(p["TonKhaDung"]);
                 <article class="store-product-card">
-                    <a href="@Url.Action("Details", new { id })" class="store-product-image" aria-label="Xem @p["TenThuoc"]">✚<span>Ảnh sản phẩm chưa có</span></a>
+                    <a href="@Url.Action("Details", new { id })" class="store-product-image" aria-label="Xem chi tiết thuốc">@Html.Partial("~/Views/Shared/_ProductPhoto.cshtml", p)</a>
                     <a href="@Url.Action("Details", new { id })"><h3>@p["TenThuoc"]</h3></a>
-                    <div class="store-product-sub">@p["HamLuong"] · @p["DangBaoChe"]</div>
-                    <div class="store-price">@Convert.ToDecimal(p["DonGiaBan"]).ToString("N0") đ</div>
+                    <div class="store-product-sub">@p["HamLuong"] · @p["DangBaoChe"]</div><div class="store-product-maker">@p["NhaSanXuat"]</div><div class="store-kind @(rx ? "rx" : "otc")">@(rx ? "Cần kiểm tra đơn" : "Không kê đơn theo danh mục")</div>
+                    <div class="store-price">@Convert.ToDecimal(p["DonGiaBan"]).ToString("N0") đ <small>/ @p["DonViTinh"]</small></div>
                     <div class="store-stock @(stock <= 0 ? "out" : "")">@(stock <= 0 ? "Tạm hết hàng" : "Còn " + stock + " " + Convert.ToString(p["DonViTinh"]))</div>
                     @if (rx) { <div class="store-product-sub">Cần dược sĩ kiểm tra</div> }
                     <div class="store-product-actions"><a class="store-button-outline" href="@Url.Action("Details", new { id })">Chi tiết</a>
@@ -52,3 +56,5 @@
         }
     </div>
 </div>
+
+<section class="store-reference"><h2>Thông tin sản phẩm chăm sóc sức khỏe</h2><div class="store-reference-card"><img src="@Url.Content("~/Content/Images/cumargold.png")" alt="CumarGold New – ảnh bao bì người dùng cung cấp" loading="lazy" /><div><h3>CumarGold New</h3><p>Thực phẩm bảo vệ sức khỏe, không phải thuốc. Ảnh tham khảo; chưa có trong danh mục kinh doanh, không đặt hàng tại đây.</p></div></div></section>
